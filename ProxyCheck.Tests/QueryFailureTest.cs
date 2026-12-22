@@ -249,6 +249,27 @@ public class QueryFailureTest
     }
 
     [Theory]
+    [InlineData(SocketError.ConnectionRefused)]
+    [InlineData(SocketError.TryAgain)]
+    public async Task OtherSocketErrorIsNoTimeout(SocketError code)
+    {
+        // Arrange
+        // Linux reports TryAgain when the DNS server does not answer, but also when it answers with an error. The library
+        // cannot tell them apart, so neither counts as a timeout.
+        var original = new SocketException((int)code);
+        var factory = CreateRealFactory(() => throw original);
+
+        // Act
+        var exception = await QueryAndFail(factory);
+
+        // Assert
+        Assert.StartsWith("The request to proxycheck.io failed: ", exception.Message);
+        Assert.Contains(original.Message, exception.Message);
+        Assert.Same(original, Assert.IsType<HttpRequestException>(exception.InnerException).InnerException);
+        AssertNoAnswer(exception);
+    }
+
+    [Theory]
     [InlineData(typeof(InvalidOperationException), true)]
     [InlineData(typeof(InvalidOperationException), false)]
     [InlineData(typeof(HttpRequestException), false)]

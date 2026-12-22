@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System;
+using System.Net;
 
 namespace ProxyCheck
 {
@@ -11,14 +12,17 @@ namespace ProxyCheck
     /// for these addresses alone still works.</para>
     /// <para>After a timeout of <c>HttpClient</c>, <see cref="Exception.InnerException"/> is an
     /// <see cref="OperationCanceledException"/> that directly contains a <see cref="TimeoutException"/>, or an
-    /// <see cref="HttpRequestException"/> if the request failed with one while the timeout ended.
+    /// <see cref="System.Net.Http.HttpRequestException"/> if the request failed with one while the timeout ended.
     /// <c>HttpClient</c> can also throw the second combination when other code cancels or disposes it during the
     /// query.</para>
     /// <para>After a timeout of the operating system, <see cref="Exception.InnerException"/> is an
-    /// <see cref="HttpRequestException"/> whose innermost exception is a
-    /// <see cref="System.Net.Sockets.SocketException"/> with the code
-    /// <see cref="System.Net.Sockets.SocketError.TimedOut"/>. A handler of the client factory can report these timeouts
-    /// and its own with another type of exception.</para>
+    /// <see cref="System.Net.Http.HttpRequestException"/> whose innermost exception is a
+    /// <see cref="System.Net.Sockets.SocketException"/>. Its code can be
+    /// <see cref="System.Net.Sockets.SocketError.TimedOut"/>, but also another one that does not show the timeout. For
+    /// example, if the host has several addresses, the exception has only the error of the last one that was tried. On
+    /// Linux, a DNS server that does not answer can give <see cref="System.Net.Sockets.SocketError.TryAgain"/>, and a
+    /// gateway that does not answer can give <see cref="System.Net.Sockets.SocketError.HostUnreachable"/>. A handler of
+    /// the client factory can report these timeouts and its own with another type of exception.</para>
     /// </remarks>
     public class ProxyCheckException : Exception
     {
