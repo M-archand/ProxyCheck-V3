@@ -1,6 +1,6 @@
 ﻿using JetBrains.Annotations;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     [PublicAPI]
     public class ProxyCheckRequestOptions

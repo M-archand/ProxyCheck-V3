@@ -1,9 +1,8 @@
 ﻿using System.Net;
 using System.Reflection;
 using NSubstitute;
-using Topgg.ProxyCheck;
 
-namespace ProxyCheckUtil.Tests;
+namespace ProxyCheck.Tests;
 
 public class RequestUriTest
 {
@@ -23,7 +22,7 @@ public class RequestUriTest
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
 
-        var proxyCheck = new ProxyCheck(httpClientFactory, "test-api-key")
+        var proxyCheck = new ProxyCheckClient(httpClientFactory, "test-api-key")
         {
             UseTLS = true
         };

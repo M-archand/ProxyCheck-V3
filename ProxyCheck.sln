@@ -3,9 +3,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 15
 VisualStudioVersion = 15.0.26403.0
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Topgg.ProxyCheck.Tests", "Topgg.ProxyCheck.Tests\Topgg.ProxyCheck.Tests.csproj", "{D768DB67-D857-4CA3-A8BA-88CA0F5E2306}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProxyCheck.Tests", "ProxyCheck.Tests\ProxyCheck.Tests.csproj", "{D768DB67-D857-4CA3-A8BA-88CA0F5E2306}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Topgg.ProxyCheck", "Topgg.ProxyCheck\Topgg.ProxyCheck.csproj", "{C50BEC7A-9BB9-4B66-A54E-2253C63DA0CF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProxyCheck", "ProxyCheck\ProxyCheck.csproj", "{C50BEC7A-9BB9-4B66-A54E-2253C63DA0CF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

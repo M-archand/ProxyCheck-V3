@@ -20,7 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Topgg.ProxyCheck\Topgg.ProxyCheck.csproj" />
+      <ProjectReference Include="..\ProxyCheck\ProxyCheck.csproj" />
     </ItemGroup>
 
 </Project>

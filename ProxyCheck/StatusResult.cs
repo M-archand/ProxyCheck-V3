@@ -27,7 +27,7 @@
 
 using JetBrains.Annotations;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     [PublicAPI]
     public enum StatusResult

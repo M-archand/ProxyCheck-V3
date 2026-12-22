@@ -2,7 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     internal class YesNoJsonConverter : JsonConverter<bool>
     {

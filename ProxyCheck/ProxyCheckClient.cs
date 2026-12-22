@@ -36,13 +36,13 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     [PublicAPI]
-    public class ProxyCheck
+    public class ProxyCheckClient
     {
         /// <summary>
-        /// Creates the ProxyCheck object with optional API key and cache provider
+        /// Creates the ProxyCheckClient object with optional API key and cache provider
         /// </summary>
         /// <remarks>
         /// This constructor is obsolete and will be removed in the future.
@@ -52,18 +52,18 @@ namespace Topgg.ProxyCheck
         /// <param name="apiKey">API key to use</param>
         /// <param name="cacheProvider">Cache provider to use</param>
         [Obsolete("Use the constructor with IHttpClientFactory")]
-        public ProxyCheck(string apiKey = "", IProxyCheckCacheProvider? cacheProvider = null)
+        public ProxyCheckClient(string apiKey = "", IProxyCheckCacheProvider? cacheProvider = null)
             : this(new DefaultHttpClientFactory(), apiKey, cacheProvider)
         {
         }
 
         /// <summary>
-        /// Creates the ProxyCheck object with optional API key and cache provider
+        /// Creates the ProxyCheckClient object with optional API key and cache provider
         /// </summary>
         /// <param name="clientFactory">HttpClient factory to use</param>
         /// <param name="apiKey">API key to use</param>
         /// <param name="cacheProvider">Cache provider to use</param>
-        public ProxyCheck(IHttpClientFactory clientFactory, string? apiKey = "",
+        public ProxyCheckClient(IHttpClientFactory clientFactory, string? apiKey = "",
             IProxyCheckCacheProvider? cacheProvider = null)
         {
             if (apiKey == null)
@@ -75,7 +75,7 @@ namespace Topgg.ProxyCheck
         }
 
         [Obsolete("Use the constructor with IHttpClientFactory")]
-        public ProxyCheck(IProxyCheckCacheProvider cacheProvider)
+        public ProxyCheckClient(IProxyCheckCacheProvider cacheProvider)
             : this("", cacheProvider)
         {
         }

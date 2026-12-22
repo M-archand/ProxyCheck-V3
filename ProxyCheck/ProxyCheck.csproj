@@ -24,14 +24,14 @@
     <NeutralLanguage />
     <SignAssembly>true</SignAssembly>
     <DelaySign>false</DelaySign>
-    <AssemblyOriginatorKeyFile>topgg.proxycheck.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>proxycheck.snk</AssemblyOriginatorKeyFile>
     <Version>2.0.0</Version>
-    <PackageId>Topgg.ProxyCheck</PackageId>
-    <Product>Topgg.ProxyCheck</Product>
+    <PackageId>ProxyCheck</PackageId>
+    <Product>ProxyCheck</Product>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <FileVersion>2.0.0.0</FileVersion>
-    <AssemblyName>Topgg.ProxyCheck</AssemblyName>
-    <RootNamespace>Topgg.ProxyCheck</RootNamespace>
+    <AssemblyName>ProxyCheck</AssemblyName>
+    <RootNamespace>ProxyCheck</RootNamespace>
     <Authors>Top.gg B.V.</Authors>
   </PropertyGroup>
   

@@ -28,7 +28,7 @@
 using System;
 using JetBrains.Annotations;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     [PublicAPI]
     public class ProxyCheckException : Exception

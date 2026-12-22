@@ -1,6 +1,6 @@
 ﻿using System.Net;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     public interface IProxyCheckCacheProvider
     {

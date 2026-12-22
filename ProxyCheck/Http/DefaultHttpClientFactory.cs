@@ -1,6 +1,6 @@
 ﻿using System.Net.Http;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     /// <summary>
     /// Simple implementation of <see cref="IHttpClientFactory"/> that creates a single <see cref="System.Net.Http.HttpClient"/> instance.

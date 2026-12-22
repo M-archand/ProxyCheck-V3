@@ -1,8 +1,7 @@
 ﻿using System.Net;
 using NSubstitute;
-using Topgg.ProxyCheck;
 
-namespace ProxyCheckUtil.Tests;
+namespace ProxyCheck.Tests;
 
 public class DeserializeTest
 {
@@ -55,7 +54,7 @@ public class DeserializeTest
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
 
-        var proxyCheck = new ProxyCheck(httpClientFactory)
+        var proxyCheck = new ProxyCheckClient(httpClientFactory)
         {
             UseTLS = true
         };
@@ -100,7 +99,7 @@ public class DeserializeTest
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
 
-        var proxyCheck = new ProxyCheck(httpClientFactory)
+        var proxyCheck = new ProxyCheckClient(httpClientFactory)
         {
             UseTLS = true
         };

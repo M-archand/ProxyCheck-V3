@@ -1,9 +1,8 @@
 using System.Net;
 using System.Reflection;
 using NSubstitute;
-using Topgg.ProxyCheck;
 
-namespace ProxyCheckUtil.Tests;
+namespace ProxyCheck.Tests;
 
 public class SimpleInMemoryCacheTest
 {
@@ -84,7 +83,7 @@ public class SimpleInMemoryCacheTest
         using var client = new HttpClient(handler);
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
-        var proxyCheck = new ProxyCheck(httpClientFactory, "test-api-key", new SimpleInMemoryCache());
+        var proxyCheck = new ProxyCheckClient(httpClientFactory, "test-api-key", new SimpleInMemoryCache());
         var ip = IPAddress.Parse("104.16.255.200");
 
         // Act

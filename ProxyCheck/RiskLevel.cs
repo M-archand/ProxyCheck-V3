@@ -1,4 +1,4 @@
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     public enum RiskLevel
     {

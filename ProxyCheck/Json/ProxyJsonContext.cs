@@ -1,6 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     [JsonSourceGenerationOptions(
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

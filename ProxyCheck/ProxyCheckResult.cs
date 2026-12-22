@@ -32,7 +32,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using JetBrains.Annotations;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     [PublicAPI]
     public class ProxyCheckResult

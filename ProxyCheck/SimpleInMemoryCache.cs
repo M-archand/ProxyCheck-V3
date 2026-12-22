@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Threading;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     public class SimpleInMemoryCache : IProxyCheckCacheProvider
     {

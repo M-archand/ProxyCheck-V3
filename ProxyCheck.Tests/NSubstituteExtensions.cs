@@ -4,7 +4,7 @@ using System.Reflection;
 using NSubstitute;
 using NSubstitute.Core;
 
-namespace ProxyCheckUtil.Tests;
+namespace ProxyCheck.Tests;
 
 public static class NSubstituteExtensions
 {

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Text.Json;
 
-namespace Topgg.ProxyCheck
+namespace ProxyCheck
 {
     /// <summary>
     /// Dictionary that deserializes IP addresses keys as <see cref="IPAddress"/> and values as

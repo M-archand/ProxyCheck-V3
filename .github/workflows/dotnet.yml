@@ -23,7 +23,7 @@ jobs:
     - name: Write Strong Name Key
       env:
         KEY: ${{ secrets.STRONG_NAME_KEY }}
-      run: echo "$KEY" | base64 --decode > Topgg.ProxyCheck/topgg.proxycheck.snk
+      run: echo "$KEY" | base64 --decode > ProxyCheck/proxycheck.snk
     - name: Build
       run: dotnet build --configuration Release --no-restore
     - name: Test
