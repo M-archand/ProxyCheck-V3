@@ -70,6 +70,17 @@ public class SimpleInMemoryCacheTest
         Assert.NotNull(await cache.GetAsync(ip, options, cancellationToken));
     }
 
+    [Fact]
+    public void NegativeAgeIsRejected()
+    {
+        // Act
+        // This value is -1 ms and means "no limit" elsewhere in .NET. Here it must not turn the cache off.
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new SimpleInMemoryCache(Timeout.InfiniteTimeSpan));
+
+        // Assert
+        Assert.Equal("maxCacheAge", exception.ParamName);
+    }
+
     [Theory]
     [InlineData(60, false, 90, true)]
     [InlineData(60, false, 0, false)]

@@ -114,6 +114,9 @@ public class QueryInputTest
     [InlineData("2001:db8::1/64")]
     [InlineData("::ffff:010.0.0.1")]
     [InlineData("::ffff:8.8.8.010")]
+    [InlineData("fe80::1%3,1.1.1.1")]
+    [InlineData("fe80::1%3 ")]
+    [InlineData("fe80::1%3 1.1.1.1")]
     public async Task InvalidTextIsRejectedBeforeAnyCall(string text)
     {
         // Arrange

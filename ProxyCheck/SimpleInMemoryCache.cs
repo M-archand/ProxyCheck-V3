@@ -38,9 +38,14 @@ namespace ProxyCheck
         /// <summary>
         /// Creates the cache with the given maximum age
         /// </summary>
-        /// <param name="maxCacheAge">The longest time that a result stays valid after it was stored</param>
+        /// <param name="maxCacheAge">The longest time that a result stays valid after it was stored.
+        /// <see cref="TimeSpan.MaxValue"/> means no limit</param>
+        /// <exception cref="ArgumentOutOfRangeException">The age is negative</exception>
         public SimpleInMemoryCache(TimeSpan maxCacheAge)
         {
+            if (maxCacheAge < TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(nameof(maxCacheAge), maxCacheAge, "Must not be negative");
+
             _maxCacheAge = maxCacheAge;
         }
 
