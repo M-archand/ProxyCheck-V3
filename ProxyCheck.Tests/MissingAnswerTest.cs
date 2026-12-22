@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 
 namespace ProxyCheck.Tests;
 
@@ -9,13 +8,15 @@ public class MissingAnswerTest
     public async Task AddressWithoutAnswerGetsAnError()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         const string json = """{ "status": "warning", "message": "Low on queries", "8.8.8.8": "unexpected", "8.8.4.4": null }""";
         var handler = new RecordingHandler(() => json);
         var client = new ProxyCheckClient(handler.CreateFactory(), cacheProvider: new SimpleInMemoryCache());
 
         // Act
-        var result = await client.QueryAsync(["8.8.8.8", "8.8.4.4", "1.1.1.1", "test@example.com"]);
-        await client.QueryAsync("1.1.1.1");
+        var result = await client.QueryAsync(["8.8.8.8", "8.8.4.4", "1.1.1.1", "test@example.com"],
+            cancellationToken: cancellationToken);
+        await client.QueryAsync("1.1.1.1", cancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(StatusResult.Warning, result.Status);
@@ -47,7 +48,7 @@ public class MissingAnswerTest
         var client = new ProxyCheckClient(handler.CreateFactory());
 
         // Act
-        var result = await client.QueryAsync("8.8.8.8");
+        var result = await client.QueryAsync("8.8.8.8", cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(IPAddress.Parse("8.8.8.8"), Assert.Single(result.Results).Key);
@@ -58,12 +59,13 @@ public class MissingAnswerTest
     public async Task EntriesWithoutDetectionsAreNotCached()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var handler = new RecordingHandler(() => """{ "status": "ok", "8.8.8.8": {}, "test@example.com": {} }""");
         var client = new ProxyCheckClient(handler.CreateFactory(), cacheProvider: new SimpleInMemoryCache());
 
         // Act
-        await client.QueryAsync(["8.8.8.8", "test@example.com"]);
-        await client.QueryAsync(["8.8.8.8", "test@example.com"]);
+        await client.QueryAsync(["8.8.8.8", "test@example.com"], cancellationToken: cancellationToken);
+        await client.QueryAsync(["8.8.8.8", "test@example.com"], cancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(["ips=8.8.8.8,test@example.com", "ips=8.8.8.8,test@example.com"], handler.Requests.Select(r => r.Body));
@@ -73,6 +75,7 @@ public class MissingAnswerTest
     public async Task EntriesWithAnErrorObjectAreNotCached()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         const string json = """
             {
                 "status": "ok",
@@ -84,8 +87,8 @@ public class MissingAnswerTest
         var client = new ProxyCheckClient(handler.CreateFactory(), cacheProvider: new SimpleInMemoryCache());
 
         // Act
-        await client.QueryAsync(["8.8.8.8", "test@example.com"]);
-        await client.QueryAsync(["8.8.8.8", "test@example.com"]);
+        await client.QueryAsync(["8.8.8.8", "test@example.com"], cancellationToken: cancellationToken);
+        await client.QueryAsync(["8.8.8.8", "test@example.com"], cancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(["ips=8.8.8.8,test@example.com", "ips=8.8.8.8,test@example.com"], handler.Requests.Select(r => r.Body));
@@ -99,9 +102,11 @@ public class MissingAnswerTest
         var client = new ProxyCheckClient(handler.CreateFactory());
 
         // Act
-        var exception = await Assert.ThrowsAsync<ProxyCheckException>(() => client.QueryAsync("8.8.8.8"));
+        var exception = await Assert.ThrowsAsync<ProxyCheckException>(
+            () => client.QueryAsync("8.8.8.8", cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.IsType<JsonException>(exception.InnerException);
+        Assert.Null(exception.InnerException);
+        Assert.Equal(HttpStatusCode.OK, exception.StatusCode);
     }
 }

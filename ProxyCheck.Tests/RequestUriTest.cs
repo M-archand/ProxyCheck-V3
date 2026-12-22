@@ -26,7 +26,7 @@ public class RequestUriTest
         var proxyCheck = new ProxyCheckClient(httpClientFactory, "test-api-key");
 
         // Act
-        await proxyCheck.QueryAsync("104.16.255.200");
+        await proxyCheck.QueryAsync("104.16.255.200", cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var request = handler.ReceivedCalls()
@@ -52,7 +52,7 @@ public class RequestUriTest
         var client = new ProxyCheckClient(handler.CreateFactory());
 
         // Act
-        await client.QueryAsync("8.8.8.8");
+        await client.QueryAsync("8.8.8.8", cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var request = Assert.Single(handler.Requests);
@@ -71,7 +71,7 @@ public class RequestUriTest
         var client = new ProxyCheckClient(handler.CreateFactory()) { DayLimit = 0.5 };
 
         // Act
-        await client.QueryAsync("8.8.8.8");
+        await client.QueryAsync("8.8.8.8", cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.EndsWith("&days=0.5", Assert.Single(handler.Requests).Url);

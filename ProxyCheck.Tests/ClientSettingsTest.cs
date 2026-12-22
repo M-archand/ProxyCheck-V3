@@ -28,7 +28,7 @@ public class ClientSettingsTest
         IPAddress[] addresses = [ip];
 
         // Act
-        var query = client.QueryAsync(addresses);
+        var query = client.QueryAsync(addresses, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(query.IsCompleted);
         client.ApiKey = "two";
         client.DayLimit = 2;
@@ -78,7 +78,8 @@ public class ClientSettingsTest
 
         // Act
         // The first lookup waits, so the second IP address and the email address are looked up after the change.
-        var query = client.QueryAsync(["8.8.8.8", "1.1.1.1", "test@example.com"]);
+        var query = client.QueryAsync(["8.8.8.8", "1.1.1.1", "test@example.com"],
+            cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(query.IsCompleted);
         client.DayLimit = 2;
         client.CacheProvider = secondCache;
@@ -113,7 +114,8 @@ public class ClientSettingsTest
         foreach (var days in new double?[] { 0.5, 7, 7, null, null })
         {
             client.DayLimit = days;
-            await client.QueryAsync(["8.8.8.8", "test@example.com"]);
+            await client.QueryAsync(["8.8.8.8", "test@example.com"],
+                cancellationToken: TestContext.Current.CancellationToken);
         }
 
         // Assert

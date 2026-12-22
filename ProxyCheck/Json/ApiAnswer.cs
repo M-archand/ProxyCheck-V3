@@ -20,7 +20,7 @@ namespace ProxyCheck
                 "warning" => StatusResult.Warning,
                 "denied" => StatusResult.Denied,
                 "error" => StatusResult.Error,
-                _ => throw new JsonException("The answer has no known status.")
+                _ => null
             };
             Message = json.TakeString("message");
             Node = json.TakeString("node");
@@ -42,7 +42,10 @@ namespace ProxyCheck
             UnknownValues = json.TakeUnknownValues();
         }
 
-        public StatusResult Status { get; }
+        /// <summary>
+        /// Null when the answer has no known status. Such an answer must never count as a success
+        /// </summary>
+        public StatusResult? Status { get; }
 
         public string? Message { get; }
 

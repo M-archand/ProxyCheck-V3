@@ -8,7 +8,18 @@ namespace ProxyCheck
     /// Stores query results per address and request options
     /// </summary>
     /// <remarks>
-    /// The client never stores a result with an error or without detections, so the next query asks the API again.
+    /// <para>The client never stores a result with an error or without detections, so the next query asks the API
+    /// again.</para>
+    /// <para>An exception while reading counts as a miss, and an exception while storing does not discard the answer.
+    /// After the first exception, the rest of the query does not use the provider, and
+    /// <see cref="ProxyCheckResult.CacheException"/> holds this exception.</para>
+    /// <para>A provider handles the expiry itself. <see cref="DetectionHistory.DelistDateTime"/> is the recommended
+    /// expiry when it is earlier than the provider's own limit. If this date has already passed,
+    /// <see cref="DetectionHistory.Delisted"/> decides: when it is true, the listing is over, and only the provider's own
+    /// limit counts. Otherwise the result is outdated and must not be returned.</para>
+    /// <para>A provider should use <c>ConfigureAwait(false)</c> for every await. Otherwise a blocking call of
+    /// <c>QueryAsync</c> on a thread with a synchronization context, such as a UI thread, can deadlock. The same applies to
+    /// a <see cref="System.Net.Http.DelegatingHandler"/> of the client factory.</para>
     /// </remarks>
     public interface IProxyCheckCacheProvider
     {

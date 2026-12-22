@@ -70,6 +70,69 @@ public class SimpleInMemoryCacheTest
         Assert.NotNull(await cache.GetAsync(ip, options, cancellationToken));
     }
 
+    [Theory]
+    [InlineData(60, false, 90, true)]
+    [InlineData(60, false, 0, false)]
+    [InlineData(-60, true, 90, true)]
+    [InlineData(-60, true, 0, false)]
+    [InlineData(-60, false, 90, false)]
+    [InlineData(-60, null, 90, false)]
+    public async Task DelistDateLimitsTheAge(int minutesUntilDate, bool? delisted, int maxAgeInMinutes, bool found)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var cache = new SimpleInMemoryCache(TimeSpan.FromMinutes(maxAgeInMinutes));
+        var options = new ProxyCheckRequestOptions();
+        var ip = IPAddress.Parse("10.0.0.1");
+        var result = CreateDetection(delisted, DateTimeOffset.UtcNow.AddMinutes(minutesUntilDate));
+
+        // Act
+        await cache.SetAsync(ip, options, result, cancellationToken);
+
+        // Assert
+        Assert.Equal(found ? result : null, await cache.GetAsync(ip, options, cancellationToken));
+    }
+
+    [Fact]
+    public async Task ResultExpiresAtTheDelistDate()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var cache = new SimpleInMemoryCache(TimeSpan.MaxValue);
+        var options = new ProxyCheckRequestOptions();
+        var ip = IPAddress.Parse("10.0.0.1");
+        var delistAt = DateTimeOffset.UtcNow.AddSeconds(1);
+
+        // Act
+        await cache.SetAsync(ip, options, CreateDetection(false, delistAt), cancellationToken);
+        var before = await cache.GetAsync(ip, options, cancellationToken);
+        var dateHasPassed = DateTimeOffset.UtcNow >= delistAt;
+        while (DateTimeOffset.UtcNow < delistAt)
+            await Task.Delay(50, cancellationToken);
+
+        // Assert
+        // On a slow machine, the date can pass before the first read.
+        Assert.True(before != null || dateHasPassed);
+        Assert.Null(await cache.GetAsync(ip, options, cancellationToken));
+    }
+
+    [Fact]
+    public async Task OutdatedDetectionReplacesAnOlderEntry()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var cache = new SimpleInMemoryCache();
+        var options = new ProxyCheckRequestOptions();
+        var ip = IPAddress.Parse("10.0.0.1");
+        await cache.SetAsync(ip, options, IpResult.FromJson("{}"), cancellationToken);
+
+        // Act
+        await cache.SetAsync(ip, options, CreateDetection(false, DateTimeOffset.UtcNow.AddMinutes(-1)), cancellationToken);
+
+        // Assert
+        Assert.Null(await cache.GetAsync(ip, options, cancellationToken));
+    }
+
     [Fact]
     public async Task RecordsStayKeyedByTheOptionsTheyWereStoredWith()
     {
@@ -91,6 +154,7 @@ public class SimpleInMemoryCacheTest
     public async Task RepeatedQueryIsAnsweredFromTheCache()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var handler = Substitute.For<HttpMessageHandler>();
         handler
             .GetType()
@@ -105,12 +169,24 @@ public class SimpleInMemoryCacheTest
         var ip = IPAddress.Parse("104.16.255.200");
 
         // Act
-        await proxyCheck.QueryAsync(ip);
-        var second = await proxyCheck.QueryAsync(ip);
+        await proxyCheck.QueryAsync(ip, cancellationToken: cancellationToken);
+        var second = await proxyCheck.QueryAsync(ip, cancellationToken: cancellationToken);
 
         // Assert
         Assert.True(second.Results[ip].Detections?.Proxy);
         Assert.Single(handler.ReceivedCalls(), call => call.GetMethodInfo().Name == "SendAsync");
+    }
+
+    private static IpResult CreateDetection(bool? delisted, DateTimeOffset delistAt)
+    {
+        var flag = delisted switch
+        {
+            true => "true",
+            false => "false",
+            null => "null"
+        };
+        return IpResult.FromJson(
+            $$"""{ "detection_history": { "delisted": {{flag}}, "delist_datetime": "{{delistAt:O}}" } }""");
     }
 
     private static IPAddress CreateIp(int writer, int i)

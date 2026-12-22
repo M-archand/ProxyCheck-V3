@@ -17,7 +17,8 @@ public class RecordedAnswerTest
         var client = new ProxyCheckClient(handler.CreateFactory());
 
         // Act
-        var result = await client.QueryAsync(["8.8.8.8", "Test+Tag@Example.com", "2001:4860:4860:0::8888"], "signup");
+        var result = await client.QueryAsync(["8.8.8.8", "Test+Tag@Example.com", "2001:4860:4860:0::8888"], "signup",
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var request = Assert.Single(handler.Requests);
@@ -38,14 +39,15 @@ public class RecordedAnswerTest
     public async Task RepeatedEmailQueryIsAnsweredFromTheCache()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var handler = new RecordingHandler(() => RecordedAnswers.Read("address-forms.json"));
         var client = new ProxyCheckClient(handler.CreateFactory(), cacheProvider: new SimpleInMemoryCache());
 
         // Act
-        await client.QueryAsync("Test+Tag@Example.com");
-        var second = await client.QueryAsync("Test+Tag@Example.com");
+        await client.QueryAsync("Test+Tag@Example.com", cancellationToken: cancellationToken);
+        var second = await client.QueryAsync("Test+Tag@Example.com", cancellationToken: cancellationToken);
         var requestsForOneText = handler.Requests.Count;
-        await client.QueryAsync("test+tag@example.com");
+        await client.QueryAsync("test+tag@example.com", cancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(1, requestsForOneText);
@@ -70,7 +72,7 @@ public class RecordedAnswerTest
         var ip = IPAddress.Parse("2001:4860:4860:0:0:0:0:8888");
 
         // Act
-        var result = await client.QueryAsync(ip);
+        var result = await client.QueryAsync(ip, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("CA", result.Results[ip].Location?.CountryCode);
@@ -85,7 +87,8 @@ public class RecordedAnswerTest
         var client = new ProxyCheckClient(handler.CreateFactory());
 
         // Act
-        var result = await client.QueryAsync(["5.6.27.1", "5.6.27.2", "test@gmail.com"]);
+        var result = await client.QueryAsync(["5.6.27.1", "5.6.27.2", "test@gmail.com"],
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.EmailResults["test@gmail.com"].IsDisposable);
@@ -100,14 +103,15 @@ public class RecordedAnswerTest
     public async Task RejectedAddressHasOnlyAnErrorAndIsAskedAgain()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var handler = new RecordingHandler(() => RecordedAnswers.Read("batch-with-invalid-address.json"));
         var client = new ProxyCheckClient(handler.CreateFactory(), cacheProvider: new SimpleInMemoryCache());
         var rejected = IPAddress.Parse("127.0.0.1");
         var valid = IPAddress.Parse("8.8.8.8");
 
         // Act
-        var first = await client.QueryAsync([rejected, valid]);
-        var second = await client.QueryAsync([rejected, valid]);
+        var first = await client.QueryAsync([rejected, valid], cancellationToken: cancellationToken);
+        var second = await client.QueryAsync([rejected, valid], cancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(["ips=127.0.0.1,8.8.8.8", "ips=127.0.0.1"], handler.Requests.Select(r => r.Body));
@@ -132,7 +136,7 @@ public class RecordedAnswerTest
     }
 
     [Fact]
-    public async Task RefusedQueryIsReportedAsData()
+    public async Task RefusedQueryThrows()
     {
         // Arrange
         var handler = new RecordingHandler(() => RecordedAnswers.Read("error-no-valid-address.http400.json"),
@@ -140,13 +144,12 @@ public class RecordedAnswerTest
         var client = new ProxyCheckClient(handler.CreateFactory());
 
         // Act
-        var result = await client.QueryAsync(["127.0.0.1", "user@localhost"]);
+        var exception = await Assert.ThrowsAsync<ProxyCheckException>(() => client.QueryAsync(
+            ["127.0.0.1", "user@localhost"], cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
-        // A refusal is only data for now. Once a refused query throws, this test must expect the exception instead.
-        Assert.Equal(StatusResult.Error, result.Status);
-        Assert.Equal("No valid IP Addresses supplied.", result.Message);
-        Assert.Empty(result.Results);
-        Assert.Empty(result.EmailResults);
+        Assert.Equal(StatusResult.Error, exception.Status);
+        Assert.Equal(HttpStatusCode.BadRequest, exception.StatusCode);
+        Assert.Equal("No valid IP Addresses supplied.", exception.ApiMessage);
     }
 }

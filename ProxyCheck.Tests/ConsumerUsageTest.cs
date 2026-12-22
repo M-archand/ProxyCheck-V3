@@ -24,14 +24,22 @@ public class ConsumerUsageTest
         httpClientFactory.CreateClient().Returns(httpClient);
 
         // Act
+        var result = await RunReadmeExample(httpClientFactory);
+
+        // Assert
+        Assert.Equal(StatusResult.OK, result.Status);
+        Assert.True(result.Results[IPAddress.Parse("104.16.255.200")].Detections?.Proxy);
+    }
+
+    // The example has no token, because it stays equal to the README.
+    private static async Task<ProxyCheckResult> RunReadmeExample(IHttpClientFactory httpClientFactory)
+    {
         // README example: begin
         var client = new ProxyCheckClient(httpClientFactory, "your-api-key");
 
         var result = await client.QueryAsync("104.16.255.200");
         // README example: end
 
-        // Assert
-        Assert.Equal(StatusResult.OK, result.Status);
-        Assert.True(result.Results[IPAddress.Parse("104.16.255.200")].Detections?.Proxy);
+        return result;
     }
 }

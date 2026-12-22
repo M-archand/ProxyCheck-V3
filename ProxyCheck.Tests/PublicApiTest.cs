@@ -45,7 +45,7 @@ public class PublicApiTest
         var ip = IPAddress.Parse("185.59.221.75");
 
         // Act
-        var result = await client.QueryAsync(ip);
+        var result = await client.QueryAsync(ip, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var results = Assert.IsAssignableFrom<IDictionary<IPAddress, IpResult>>(result.Results);

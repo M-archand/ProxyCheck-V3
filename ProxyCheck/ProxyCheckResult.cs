@@ -13,21 +13,27 @@ namespace ProxyCheck
     {
         // Without an answer, every result came from the cache.
         internal ProxyCheckResult(IReadOnlyDictionary<IPAddress, IpResult> results,
-            IReadOnlyDictionary<string, EmailResult> emailResults, ApiAnswer? answer)
+            IReadOnlyDictionary<string, EmailResult> emailResults, ApiAnswer? answer, Exception? cacheException)
         {
             Results = results;
             EmailResults = emailResults;
-            Status = answer?.Status ?? StatusResult.OK;
+            Status = answer == null ? StatusResult.OK : answer.Status!.Value;
             Message = answer?.Message;
             Node = answer?.Node;
             ApiVersion = answer?.ApiVersion;
             QueryTime = answer?.QueryTime;
             UnknownValues = answer?.UnknownValues ?? ReadOnlyDictionary<string, JsonElement>.Empty;
+            CacheException = cacheException;
         }
 
         /// <summary>
-        /// API status result. It is <see cref="StatusResult.OK"/> when every result came from the cache
+        /// API status result, only <see cref="StatusResult.OK"/> or <see cref="StatusResult.Warning"/>. It is
+        /// <see cref="StatusResult.OK"/> when every result came from the cache
         /// </summary>
+        /// <remarks>
+        /// <see cref="StatusResult.Denied"/> and <see cref="StatusResult.Error"/> appear only in
+        /// <see cref="ProxyCheckException.Status"/>.
+        /// </remarks>
         public StatusResult Status { get; }
 
         /// <summary>
@@ -68,5 +74,11 @@ namespace ProxyCheck
         /// Values of the answer that no other property holds, by their key in the answer of the API
         /// </summary>
         public IReadOnlyDictionary<string, JsonElement> UnknownValues { get; }
+
+        /// <summary>
+        /// The first exception of the cache provider during this query, from reading or storing, or null when there was
+        /// none. The results are complete all the same
+        /// </summary>
+        public Exception? CacheException { get; }
     }
 }

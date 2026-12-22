@@ -22,7 +22,8 @@ public class DeserializeTest
         var proxyCheck = new ProxyCheckClient(httpClientFactory) { IncludeNode = true };
 
         // Act
-        var result = await proxyCheck.QueryAsync(["98.75.2.4", "185.59.221.75", "1.10.176.179"]);
+        var result = await proxyCheck.QueryAsync(["98.75.2.4", "185.59.221.75", "1.10.176.179"],
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(StatusResult.OK, result.Status);
@@ -64,7 +65,8 @@ public class DeserializeTest
         var proxyCheck = new ProxyCheckClient(httpClientFactory);
 
         // Act
-        var result = await proxyCheck.QueryAsync("104.16.255.200");
+        var result = await proxyCheck.QueryAsync("104.16.255.200",
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var unknown = Assert.Single(result.UnknownValues);

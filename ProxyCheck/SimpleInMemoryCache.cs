@@ -10,8 +10,11 @@ namespace ProxyCheck
     /// Thread-safe cache provider that keeps results in memory
     /// </summary>
     /// <remarks>
-    /// There is no size limit. Each entry keeps the original text of the API: a clean IP address takes about 4 KB, and
-    /// one with an operator about 6.5 KB.
+    /// <para>A result is valid for the maximum age, or until its <see cref="DetectionHistory.DelistDateTime"/> if this
+    /// date comes first. A detection whose date has passed is not returned, unless
+    /// <see cref="DetectionHistory.Delisted"/> is true. Then the listing is over, and only the maximum age counts.</para>
+    /// <para>There is no size limit. Each entry keeps the original text of the API: a clean IP address takes about 4 KB,
+    /// and one with an operator about 6.5 KB.</para>
     /// </remarks>
     public class SimpleInMemoryCache : IProxyCheckCacheProvider
     {
@@ -35,7 +38,7 @@ namespace ProxyCheck
         /// <summary>
         /// Creates the cache with the given maximum age
         /// </summary>
-        /// <param name="maxCacheAge">How long a result stays valid after it was stored</param>
+        /// <param name="maxCacheAge">The longest time that a result stays valid after it was stored</param>
         public SimpleInMemoryCache(TimeSpan maxCacheAge)
         {
             _maxCacheAge = maxCacheAge;
@@ -50,7 +53,7 @@ namespace ProxyCheck
         public ValueTask SetAsync(IPAddress ipAddress, ProxyCheckRequestOptions options, IpResult result,
             CancellationToken cancellationToken = default)
         {
-            Set(ipAddress, options, result);
+            Set(ipAddress, options, result, result.DetectionHistory);
             return ValueTask.CompletedTask;
         }
 
@@ -63,7 +66,7 @@ namespace ProxyCheck
         public ValueTask SetAsync(string emailAddress, ProxyCheckRequestOptions options, EmailResult result,
             CancellationToken cancellationToken = default)
         {
-            Set(emailAddress, options, result);
+            Set(emailAddress, options, result, null);
             return ValueTask.CompletedTask;
         }
 
@@ -75,13 +78,19 @@ namespace ProxyCheck
             return entry.ExpiresAt > DateTimeOffset.UtcNow ? entry.Result : null;
         }
 
-        private void Set(object address, ProxyCheckRequestOptions options, object result)
+        private void Set(object address, ProxyCheckRequestOptions options, object result, DetectionHistory? history)
         {
             var now = DateTimeOffset.UtcNow;
             RemoveExpired(now);
 
             // A very long age, such as TimeSpan.MaxValue, must not overflow.
             var expiresAt = _maxCacheAge < DateTimeOffset.MaxValue - now ? now + _maxCacheAge : DateTimeOffset.MaxValue;
+
+            // A date in the past only means that the listing is over when the API says so. Otherwise the entry is stored
+            // as expired, so it also replaces an older one.
+            if (history?.DelistDateTime is { } delistAt && delistAt < expiresAt && (delistAt > now || history.Delisted != true))
+                expiresAt = delistAt;
+
             _entries[new CacheKey(address, options)] = new CacheEntry(result, expiresAt);
         }
 
