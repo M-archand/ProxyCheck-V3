@@ -1,11 +1,8 @@
-﻿using JetBrains.Annotations;
-
-namespace ProxyCheck
+﻿namespace ProxyCheck
 {
     /// <summary>
     /// Request options that the cache provider receives together with each IP address
     /// </summary>
-    [PublicAPI]
     public class ProxyCheckRequestOptions
     {
         /// <summary>

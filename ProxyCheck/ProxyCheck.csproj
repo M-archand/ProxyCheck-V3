@@ -1,16 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <OutputType>Library</OutputType>
-  </PropertyGroup>
-
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <ApplicationIcon />
-    <OutputTypeEx>exe</OutputTypeEx>
-    <LangVersion>10.0</LangVersion>
-    <StartupObject />
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <Description>Wraps around proxycheck.io. Originally written by hollow87, later forked by Top.gg.</Description>
@@ -20,7 +12,6 @@
     <RepositoryUrl>https://github.com/M-archand/ProxyCheck-V3</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>proxy,proxycheck</PackageTags>
-    <NeutralLanguage />
     <SignAssembly>true</SignAssembly>
     <DelaySign>false</DelaySign>
     <AssemblyOriginatorKeyFile>proxycheck.snk</AssemblyOriginatorKeyFile>
@@ -33,16 +24,11 @@
     <RootNamespace>ProxyCheck</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>M-archand</Authors>
-  </PropertyGroup>
-  
-  <PropertyGroup Condition="$(TargetFramework) == 'net8.0'">
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="JetBrains.Annotations" Version="2018.2.1" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.0" />
-    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

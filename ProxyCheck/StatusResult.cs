@@ -1,11 +1,8 @@
-﻿using JetBrains.Annotations;
-
-namespace ProxyCheck
+﻿namespace ProxyCheck
 {
     /// <summary>
     /// Status of a query
     /// </summary>
-    [PublicAPI]
     public enum StatusResult
     {
         /// <summary>

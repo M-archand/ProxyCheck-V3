@@ -7,14 +7,12 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using JetBrains.Annotations;
 
 namespace ProxyCheck
 {
     /// <summary>
     /// Client for the proxycheck.io v2 API
     /// </summary>
-    [PublicAPI]
     public class ProxyCheckClient
     {
         /// <summary>

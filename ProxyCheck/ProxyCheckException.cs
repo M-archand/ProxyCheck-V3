@@ -1,5 +1,4 @@
 ﻿using System;
-using JetBrains.Annotations;
 
 namespace ProxyCheck
 {
@@ -9,7 +8,6 @@ namespace ProxyCheck
     /// <remarks>
     /// A query that the API denies or fails does not throw, see <see cref="ProxyCheckResult.Status"/>.
     /// </remarks>
-    [PublicAPI]
     public class ProxyCheckException : Exception
     {
         /// <summary>

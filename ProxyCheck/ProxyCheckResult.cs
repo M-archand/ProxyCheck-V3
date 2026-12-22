@@ -3,14 +3,12 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using JetBrains.Annotations;
 
 namespace ProxyCheck
 {
     /// <summary>
     /// The answer to a query
     /// </summary>
-    [PublicAPI]
     public class ProxyCheckResult
     {
         private IpResultDictionary _resultsDictionary;
@@ -69,7 +67,6 @@ namespace ProxyCheck
         /// <summary>
         /// The result for one IP address
         /// </summary>
-        [PublicAPI]
         public class IpResult
         {
             /// <summary>
