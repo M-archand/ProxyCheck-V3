@@ -1,14 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Linq;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace ProxyCheck
 {
@@ -374,12 +368,16 @@ namespace ProxyCheck
             }
         }
 
-        // The operating system reports its own timeout as a socket error, and HttpClient puts it into an
-        // HttpRequestException. The type matters: while a circuit breaker is open, a handler can put an older timeout into
-        // an exception of its own, although this query did not time out.
+        // HttpClient reports its timeout as a cancellation. This contains a TimeoutException, or the HttpRequestException
+        // with which the request failed while the timeout ended. The operating system reports its own timeout as a socket
+        // error, and HttpClient puts it into an HttpRequestException. The outer type matters: while a circuit breaker is
+        // open, a handler can put an older timeout into an exception of its own, although this query did not time out.
         private static bool IsTimeout(Exception e)
         {
-            if (e is TimeoutException || e.InnerException is TimeoutException)
+            if (e is TimeoutException)
+                return true;
+
+            if (e is OperationCanceledException { InnerException: TimeoutException or HttpRequestException })
                 return true;
 
             return e is HttpRequestException

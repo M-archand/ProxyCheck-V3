@@ -1,5 +1,4 @@
-﻿using System;
-using System.Net;
+﻿using System.Net;
 
 namespace ProxyCheck
 {
@@ -10,12 +9,16 @@ namespace ProxyCheck
     /// <remarks>
     /// <para>Results that the same query already found in the cache are not included. They stay in the cache, and a query
     /// for these addresses alone still works.</para>
-    /// <para>After a timeout of <c>HttpClient</c>, <see cref="Exception.InnerException"/> is a
-    /// <see cref="TimeoutException"/> or directly contains one. After a timeout of the operating system, it is an
-    /// <see cref="System.Net.Http.HttpRequestException"/> whose innermost exception is a
+    /// <para>After a timeout of <c>HttpClient</c>, <see cref="Exception.InnerException"/> is an
+    /// <see cref="OperationCanceledException"/> that directly contains a <see cref="TimeoutException"/>, or an
+    /// <see cref="HttpRequestException"/> if the request failed with one while the timeout ended.
+    /// <c>HttpClient</c> can also throw the second combination when other code cancels or disposes it during the
+    /// query.</para>
+    /// <para>After a timeout of the operating system, <see cref="Exception.InnerException"/> is an
+    /// <see cref="HttpRequestException"/> whose innermost exception is a
     /// <see cref="System.Net.Sockets.SocketException"/> with the code
-    /// <see cref="System.Net.Sockets.SocketError.TimedOut"/>. A handler of the client factory can report its own timeout
-    /// with another type of exception.</para>
+    /// <see cref="System.Net.Sockets.SocketError.TimedOut"/>. A handler of the client factory can report these timeouts
+    /// and its own with another type of exception.</para>
     /// </remarks>
     public class ProxyCheckException : Exception
     {

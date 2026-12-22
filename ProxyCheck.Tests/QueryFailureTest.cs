@@ -127,6 +127,72 @@ public class QueryFailureTest
     }
 
     [Fact]
+    public async Task TimeoutDuringATransportErrorNamesTheCause()
+    {
+        // Arrange
+        // HttpClient creates the outer exception. It does the same when a connection fails while the timeout ends.
+        var handler = new DelegateHandler(async (_, cancellationToken) =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+            }
+            catch (OperationCanceledException e)
+            {
+                throw new HttpRequestException("The upstream call was aborted.", e);
+            }
+
+            throw new InvalidOperationException("The timeout did not end the request.");
+        });
+
+        // Act
+        var exception = await QueryAndFail(handler.CreateFactory(TimeSpan.FromMilliseconds(50)));
+
+        // Assert
+        Assert.Equal("The request to proxycheck.io timed out.", exception.Message);
+        var cancellation = Assert.IsType<TaskCanceledException>(exception.InnerException);
+        Assert.IsType<HttpRequestException>(cancellation.InnerException);
+        AssertNoAnswer(exception);
+    }
+
+    [Fact]
+    public async Task TimeoutOfAHandlerNamesTheCause()
+    {
+        // Arrange
+        var original = new TimeoutException("The handler stopped waiting.");
+        var handler = new DelegateHandler((_, _) => throw original);
+
+        // Act
+        var exception = await QueryAndFail(handler.CreateFactory());
+
+        // Assert
+        Assert.Equal("The request to proxycheck.io timed out.", exception.Message);
+        Assert.Same(original, exception.InnerException);
+        AssertNoAnswer(exception);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OtherCancellationIsNoTimeout(bool containsAnIOException)
+    {
+        // Arrange
+        // HttpClient throws such exceptions when other code cancels or disposes it. If the request was already sent, the
+        // exception contains the IOException of the connection.
+        const string text = "The request was stopped.";
+        var original = new OperationCanceledException(text, containsAnIOException ? new IOException(text) : null);
+        var handler = new DelegateHandler((_, _) => throw original);
+
+        // Act
+        var exception = await QueryAndFail(handler.CreateFactory());
+
+        // Assert
+        Assert.Equal("The request to proxycheck.io failed: The request was stopped.", exception.Message);
+        Assert.Same(original, exception.InnerException);
+        AssertNoAnswer(exception);
+    }
+
+    [Fact]
     public async Task TransportErrorNamesTheCause()
     {
         // Arrange
@@ -182,13 +248,18 @@ public class QueryFailureTest
         AssertNoAnswer(exception);
     }
 
-    [Fact]
-    public async Task ErrorOfAHandlerKeepsItsText()
+    [Theory]
+    [InlineData(typeof(InvalidOperationException), true)]
+    [InlineData(typeof(InvalidOperationException), false)]
+    [InlineData(typeof(HttpRequestException), false)]
+    public async Task ErrorOfAHandlerKeepsItsText(Type type, bool olderSocketTimeout)
     {
         // Arrange
         // An open circuit breaker can put an older timeout into its own exception, although it sends no request.
-        var older = new HttpRequestException("Older error", new SocketException((int)SocketError.TimedOut));
-        var original = new InvalidOperationException("The circuit is open.", older);
+        Exception older = olderSocketTimeout
+            ? new HttpRequestException("Older error", new SocketException((int)SocketError.TimedOut))
+            : new TimeoutException("Older timeout");
+        var original = (Exception)Activator.CreateInstance(type, "The circuit is open.", older)!;
         var handler = new DelegateHandler((_, _) => throw original);
 
         // Act
