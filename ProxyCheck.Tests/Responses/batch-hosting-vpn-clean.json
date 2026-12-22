@@ -1,0 +1,186 @@
+{
+    "version": "24-June-2026",
+    "status": "ok",
+    "node": "FERMI",
+    "98.75.2.4": {
+        "network": {
+            "asn": "AS16509",
+            "range": "98.75.0.0/16",
+            "hostname": null,
+            "provider": "Amazon.com, Inc.",
+            "organisation": "Amazon.com, Inc.",
+            "type": "Hosting"
+        },
+        "location": {
+            "continent_name": "North America",
+            "continent_code": "NA",
+            "country_name": "United States",
+            "country_code": "US",
+            "region_name": "Washington",
+            "region_code": "WA",
+            "city_name": "Seattle",
+            "postal_code": "98108",
+            "latitude": 47.4815,
+            "longitude": -122.246,
+            "timezone": "America/Los_Angeles",
+            "currency": {
+                "name": "Dollar",
+                "code": "USD",
+                "symbol": "$"
+            }
+        },
+        "device_estimate": {
+            "address": 1,
+            "subnet": 1
+        },
+        "detections": {
+            "proxy": false,
+            "vpn": false,
+            "compromised": false,
+            "scraper": false,
+            "tor": false,
+            "hosting": true,
+            "anonymous": false,
+            "risk": 33,
+            "confidence": 100,
+            "first_seen": null,
+            "last_seen": null,
+            "times_seen": null
+        },
+        "detection_history": null,
+        "attack_history": null,
+        "operator": null,
+        "last_updated": "2026-12-21T18:01:45Z"
+    },
+    "185.59.221.75": {
+        "network": {
+            "asn": "AS60068",
+            "range": "185.59.221.0/24",
+            "hostname": null,
+            "provider": "Datacamp Limited",
+            "organisation": "CDN77 - London POP",
+            "type": "Hosting"
+        },
+        "location": {
+            "continent_name": "Europe",
+            "continent_code": "EU",
+            "country_name": "United Kingdom",
+            "country_code": "GB",
+            "region_name": "England",
+            "region_code": "ENG",
+            "city_name": "London",
+            "postal_code": "W1B",
+            "latitude": 51.5072,
+            "longitude": -0.1276,
+            "timezone": "Europe/London",
+            "currency": {
+                "name": "Pound",
+                "code": "GBP",
+                "symbol": "£"
+            }
+        },
+        "device_estimate": {
+            "address": 10,
+            "subnet": 70
+        },
+        "detections": {
+            "proxy": true,
+            "vpn": true,
+            "compromised": true,
+            "scraper": false,
+            "tor": false,
+            "hosting": true,
+            "anonymous": true,
+            "risk": 100,
+            "confidence": 100,
+            "first_seen": "2026-06-26T22:08:47Z",
+            "last_seen": "2026-12-22T02:58:25Z",
+            "times_seen": 32590
+        },
+        "detection_history": {
+            "delisted": false,
+            "delist_datetime": "2026-12-22T03:49:18Z"
+        },
+        "attack_history": null,
+        "operator": {
+            "name": "IVPN",
+            "url": "https://www.ivpn.net/",
+            "anonymity": "high",
+            "popularity": "medium",
+            "services": [
+                "datacenter_vpns"
+            ],
+            "protocols": [
+                "WireGuard",
+                "OpenVPN",
+                "IPSec",
+                "IKEv2"
+            ],
+            "policies": {
+                "ad_filtering": true,
+                "free_access": false,
+                "paid_access": true,
+                "port_forwarding": false,
+                "logging": false,
+                "anonymous_payments": true,
+                "crypto_payments": true,
+                "traceable_ownership": true
+            },
+            "additional_operators": [
+                "Proxy-Seller"
+            ]
+        },
+        "last_updated": "2026-12-22T02:58:25Z"
+    },
+    "1.10.176.179": {
+        "network": {
+            "asn": "AS23969",
+            "range": "1.10.176.179/28",
+            "hostname": null,
+            "provider": "TOT Public Company Limited",
+            "organisation": "TOT Public Company Limited",
+            "type": "Business"
+        },
+        "location": {
+            "continent_name": "Asia",
+            "continent_code": "AS",
+            "country_name": "Thailand",
+            "country_code": "TH",
+            "region_name": "Suphan Buri",
+            "region_code": "72",
+            "city_name": "Don Chedi",
+            "postal_code": null,
+            "latitude": 14.635,
+            "longitude": 100.021,
+            "timezone": "Asia/Bangkok",
+            "currency": {
+                "name": "Baht",
+                "code": "THB",
+                "symbol": "฿"
+            }
+        },
+        "device_estimate": {
+            "address": 1,
+            "subnet": 87
+        },
+        "detections": {
+            "proxy": false,
+            "vpn": false,
+            "compromised": false,
+            "scraper": false,
+            "tor": false,
+            "hosting": false,
+            "anonymous": false,
+            "risk": 0,
+            "confidence": 100,
+            "first_seen": null,
+            "last_seen": null,
+            "times_seen": null
+        },
+        "detection_history": null,
+        "attack_history": null,
+        "operator": null,
+        "last_updated": "2026-12-21T18:01:45Z"
+    },
+    "query_time": 9
+}

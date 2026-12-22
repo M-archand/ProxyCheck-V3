@@ -6,84 +6,46 @@ namespace ProxyCheck.Tests;
 public class DeserializeTest
 {
     [Fact]
-    public async Task TestSuccess()
+    public async Task RecordedAnswerIsReadIntoTypedProperties()
     {
-        const string json =
-            """
-            {
-                "status": "ok",
-                "104.16.255.200": {
-                    "asn": "AS13335",
-                    "range": "104.16.0.0/16",
-                    "provider": "CLOUDFLARENET - Cloudflare, Inc., US",
-                    "organisation": "Cloudflare, Inc.",
-                    "continent": "North America",
-                    "continentcode": "NA",
-                    "country": "Canada",
-                    "isocode": "CA",
-                    "region": "Ontario",
-                    "regioncode": "ON",
-                    "timezone": "America/Toronto",
-                    "city": "Toronto",
-                    "postcode": "M5A",
-                    "latitude": 43.6532,
-                    "longitude": -79.3832,
-                    "currency": {
-                        "code": "CAD",
-                        "name": "Dollar",
-                        "symbol": "CA$"
-                    },
-                    "devices": {
-                        "address": 0,
-                        "subnet": 0
-                    },
-                    "proxy": "no",
-                    "type": "Business"
-                }
-            }
-            """;
-
         // Arrange
         var handler = Substitute.For<HttpMessageHandler>();
         handler
-            .SetupRequest(HttpMethod.Post, "https://proxycheck.io/v2/?vpn=0&asn=0&node=0&time=0&inf=1&port=0&seen=0&days=7&risk=0")
-            .ReturnsResponse(HttpStatusCode.OK, json);
+            .SetupRequest(HttpMethod.Post, "https://proxycheck.io/v3/?ver=24-June-2026&node=1")
+            .ReturnsResponse(HttpStatusCode.OK, RecordedAnswers.Read("batch-hosting-vpn-clean.json"));
 
         using var client = new HttpClient(handler);
 
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
 
-        var proxyCheck = new ProxyCheckClient(httpClientFactory)
-        {
-            UseTLS = true
-        };
+        var proxyCheck = new ProxyCheckClient(httpClientFactory) { IncludeNode = true };
 
         // Act
-        var result = await proxyCheck.QueryAsync("104.16.255.200");
+        var result = await proxyCheck.QueryAsync(["98.75.2.4", "185.59.221.75", "1.10.176.179"]);
 
         // Assert
         Assert.Equal(StatusResult.OK, result.Status);
-        Assert.Single(result.Results);
+        Assert.Null(result.Message);
+        Assert.Equal("FERMI", result.Node);
+        Assert.Equal("24-June-2026", result.ApiVersion);
+        Assert.Equal(TimeSpan.FromMilliseconds(9), result.QueryTime);
+        Assert.Equal(3, result.Results.Count);
+        Assert.Empty(result.EmailResults);
+        Assert.Empty(result.UnknownValues);
 
-        var ipResult = result.Results.First().Value;
-        Assert.Equal("AS13335", ipResult.ASN);
-        Assert.Equal("CLOUDFLARENET - Cloudflare, Inc., US", ipResult.Provider);
-        Assert.Equal("Canada", ipResult.Country);
-        Assert.Equal(43.6532, ipResult.Latitude);
-        Assert.Equal(-79.3832, ipResult.Longitude);
-        Assert.Equal("Toronto", ipResult.City);
-        Assert.Equal("CA", ipResult.ISOCode);
-        Assert.False(ipResult.IsProxy);
-        Assert.Equal("Business", ipResult.ProxyType);
+        Assert.Equal(33, result.Results[IPAddress.Parse("98.75.2.4")].Detections?.Risk);
+        Assert.Equal("IVPN", result.Results[IPAddress.Parse("185.59.221.75")].Operator?.Name);
+        Assert.False(result.Results[IPAddress.Parse("1.10.176.179")].Detections?.Anonymous);
     }
 
     [Fact]
-    public async Task ExtensionsTest()
+    public async Task UnknownKeysStayReadable()
     {
         const string json =
             """
             {
+                "status": "ok",
                 "foo": "bar"
             }
             """;
@@ -91,7 +53,7 @@ public class DeserializeTest
         // Arrange
         var handler = Substitute.For<HttpMessageHandler>();
         handler
-            .SetupRequest(HttpMethod.Post, "https://proxycheck.io/v2/?vpn=0&asn=0&node=0&time=0&inf=1&port=0&seen=0&days=7&risk=0")
+            .SetupRequest(HttpMethod.Post, "https://proxycheck.io/v3/?ver=24-June-2026")
             .ReturnsResponse(HttpStatusCode.OK, json);
 
         using var client = new HttpClient(handler);
@@ -99,16 +61,14 @@ public class DeserializeTest
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
 
-        var proxyCheck = new ProxyCheckClient(httpClientFactory)
-        {
-            UseTLS = true
-        };
+        var proxyCheck = new ProxyCheckClient(httpClientFactory);
 
         // Act
         var result = await proxyCheck.QueryAsync("104.16.255.200");
 
         // Assert
-        Assert.Single(result.ExtensionData);
-        Assert.Equal("bar", result.ExtensionData["foo"].GetString());
+        var unknown = Assert.Single(result.UnknownValues);
+        Assert.Equal("foo", unknown.Key);
+        Assert.Equal("bar", unknown.Value.GetString());
     }
 }

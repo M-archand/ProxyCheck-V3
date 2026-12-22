@@ -1,182 +1,72 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Net;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace ProxyCheck
 {
     /// <summary>
     /// The answer to a query
     /// </summary>
-    public class ProxyCheckResult
+    public sealed class ProxyCheckResult
     {
-        private IpResultDictionary _resultsDictionary;
-
-        /// <summary>
-        /// Creates an empty result
-        /// </summary>
-        public ProxyCheckResult()
+        // Without an answer, every result came from the cache.
+        internal ProxyCheckResult(IReadOnlyDictionary<IPAddress, IpResult> results,
+            IReadOnlyDictionary<string, EmailResult> emailResults, ApiAnswer? answer)
         {
-            Results = new Dictionary<IPAddress, IpResult>();
-            _resultsDictionary = new IpResultDictionary(Results);
+            Results = results;
+            EmailResults = emailResults;
+            Status = answer?.Status ?? StatusResult.OK;
+            Message = answer?.Message;
+            Node = answer?.Node;
+            ApiVersion = answer?.ApiVersion;
+            QueryTime = answer?.QueryTime;
+            UnknownValues = answer?.UnknownValues ?? ReadOnlyDictionary<string, JsonElement>.Empty;
         }
 
         /// <summary>
-        /// API status result
+        /// API status result. It is <see cref="StatusResult.OK"/> when every result came from the cache
         /// </summary>
-        [JsonPropertyName("status")]
-        public StatusResult Status { get; set; }
+        public StatusResult Status { get; }
 
         /// <summary>
-        /// Answering node
+        /// The message of the API about the query, or null when the API sent none
         /// </summary>
-        [JsonPropertyName("node")]
-        public string? Node { get; set; }
+        public string? Message { get; }
 
         /// <summary>
-        /// Dictionary of results for the IP address(es) provided
+        /// Answering node, or null when <see cref="ProxyCheckClient.IncludeNode"/> is off or every result came from the
+        /// cache
         /// </summary>
-        [JsonIgnore]
-        public Dictionary<IPAddress, IpResult> Results { get; internal set; }
+        public string? Node { get; }
 
         /// <summary>
-        /// Response entries that no other property maps. IP address entries are listed too, serialized from <see cref="Results"/>
+        /// The API version that answered, or null when every result came from the cache
         /// </summary>
-        [JsonExtensionData]
-        public IDictionary<string, JsonElement> ExtensionData
-        {
-            get => _resultsDictionary;
-            set
-            {
-                _resultsDictionary.Clear();
-
-                foreach (var kv in value)
-                {
-                    _resultsDictionary.Add(kv);
-                }
-            }
-        }
+        public string? ApiVersion { get; }
 
         /// <summary>
-        /// The amount of time the query took on the server
+        /// The amount of time the query took on the server, or null when every result came from the cache
         /// </summary>
-        [JsonPropertyName("query time")]
-        public TimeSpan? QueryTime { get; set; }
+        /// <remarks>
+        /// The documentation of the API names no unit. The library assumes milliseconds.
+        /// </remarks>
+        public TimeSpan? QueryTime { get; }
 
         /// <summary>
-        /// The result for one IP address
+        /// The results for the IP addresses, by the address that was passed
         /// </summary>
-        public class IpResult
-        {
-            /// <summary>
-            /// The ASN the IP address belongs to
-            /// </summary>
-            [JsonPropertyName("asn")]
-            public string? ASN { get; set; }
+        public IReadOnlyDictionary<IPAddress, IpResult> Results { get; }
 
-            /// <summary>
-            /// The provider the IP address belongs to
-            /// </summary>
-            [JsonPropertyName("provider")]
-            public string? Provider { get; set; }
+        /// <summary>
+        /// The results for the email addresses, by the text exactly as it was passed
+        /// </summary>
+        public IReadOnlyDictionary<string, EmailResult> EmailResults { get; }
 
-            /// <summary>
-            /// The country the IP address is in.
-            /// </summary>
-            [JsonPropertyName("country")]
-            public string? Country { get; set; }
-
-            /// <summary>
-            /// The latitude of the IP address
-            /// </summary>
-            /// <remarks>
-            /// This is not the exact location of the IP address
-            /// </remarks>
-            [JsonPropertyName("latitude")]
-            public double? Latitude { get; set; }
-
-            /// <summary>
-            /// The longitude of the IP address
-            /// </summary>
-            /// <remarks>
-            /// This is not the exact location of the IP address
-            /// </remarks>
-            [JsonPropertyName("longitude")]
-            public double? Longitude { get; set; }
-
-            /// <summary>
-            /// The city the of the IP address
-            /// </summary>
-            /// <remarks>
-            /// This may not be the exact city
-            /// </remarks>
-            [JsonPropertyName("city")]
-            public string? City { get; set; }
-
-            /// <summary>
-            /// ISO Country code of the IP address country
-            /// </summary>
-            [JsonPropertyName("isocode")]
-            public string? ISOCode { get; set; }
-
-            /// <summary>
-            /// True if the IP is detected as proxy
-            /// False otherwise
-            /// </summary>
-            [JsonPropertyName("proxy")]
-            [JsonConverter(typeof(YesNoJsonConverter))]
-            public bool IsProxy { get; set; }
-
-            /// <summary>
-            /// The type of proxy detected
-            /// </summary>
-            [JsonPropertyName("type")]
-            public string ProxyType { get; set; } = "";
-
-            /// <summary>
-            /// The port the proxy server is operating on
-            /// </summary>
-            [JsonPropertyName("port")]
-            public int? Port { get; set; }
-
-            /// <summary>
-            /// Not null when risk is > 0, the risk score of the IP address
-            /// </summary>
-            [JsonPropertyName("risk")]
-            public int? RiskScore { get; set; }
-            
-            /// <summary>
-            /// The last time the proxy server was seen in human readable format.
-            /// </summary>
-            [JsonPropertyName("last seen human")]
-            public string? LastSeenHuman { get; set; }
-
-            /// <summary>
-            /// The last time the proxy server was seen in Unix time stamp
-            /// </summary>
-            [JsonPropertyName("last seen unix")]
-            public long? LastSeenUnix { get; set; }
-
-            /// <summary>
-            /// The last time the proxy server was seen
-            /// </summary>
-            public DateTimeOffset? LastSeen
-            {
-                get
-                {
-                    if (LastSeenUnix == null)
-                        return null;
-
-                    return DateTimeOffset.FromUnixTimeSeconds(LastSeenUnix.Value);
-                }
-
-            }
-
-            /// <summary>
-            /// If not `null` the description of the error that occured
-            /// </summary>
-            public string? ErrorMessage { get; set; }
-        }
+        /// <summary>
+        /// Values of the answer that no other property holds, by their key in the answer of the API
+        /// </summary>
+        public IReadOnlyDictionary<string, JsonElement> UnknownValues { get; }
     }
 }

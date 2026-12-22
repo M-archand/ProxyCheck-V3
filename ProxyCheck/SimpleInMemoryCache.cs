@@ -2,12 +2,17 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace ProxyCheck
 {
     /// <summary>
     /// Thread-safe cache provider that keeps results in memory
     /// </summary>
+    /// <remarks>
+    /// There is no size limit. Each entry keeps the original text of the API: a clean IP address takes about 4 KB, and
+    /// one with an operator about 6.5 KB.
+    /// </remarks>
     public class SimpleInMemoryCache : IProxyCheckCacheProvider
     {
         private static readonly TimeSpan CleanupInterval = TimeSpan.FromMinutes(1);
@@ -16,9 +21,9 @@ namespace ProxyCheck
         private readonly TimeSpan _maxCacheAge = TimeSpan.FromHours(1);
         private long _nextCleanupTicks;
 
-        private readonly record struct CacheKey(IPAddress IpAddress, int Options);
+        private readonly record struct CacheKey(object Address, ProxyCheckRequestOptions Options);
 
-        private readonly record struct CacheEntry(ProxyCheckResult.IpResult Result, DateTimeOffset ExpiresAt);
+        private readonly record struct CacheEntry(object Result, DateTimeOffset ExpiresAt);
 
         /// <summary>
         /// Creates the cache with a maximum age of one hour
@@ -37,37 +42,47 @@ namespace ProxyCheck
         }
 
         /// <inheritdoc/>
-        public ProxyCheckResult.IpResult? Get(IPAddress ipAddress, ProxyCheckRequestOptions options)
+        public ValueTask<IpResult?> GetAsync(IPAddress ipAddress, ProxyCheckRequestOptions options,
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult((IpResult?)Get(ipAddress, options));
+
+        /// <inheritdoc/>
+        public ValueTask SetAsync(IPAddress ipAddress, ProxyCheckRequestOptions options, IpResult result,
+            CancellationToken cancellationToken = default)
         {
-            if (!_entries.TryGetValue(CreateCacheKey(ipAddress, options), out var entry))
+            Set(ipAddress, options, result);
+            return ValueTask.CompletedTask;
+        }
+
+        /// <inheritdoc/>
+        public ValueTask<EmailResult?> GetAsync(string emailAddress, ProxyCheckRequestOptions options,
+            CancellationToken cancellationToken = default)
+            => ValueTask.FromResult((EmailResult?)Get(emailAddress, options));
+
+        /// <inheritdoc/>
+        public ValueTask SetAsync(string emailAddress, ProxyCheckRequestOptions options, EmailResult result,
+            CancellationToken cancellationToken = default)
+        {
+            Set(emailAddress, options, result);
+            return ValueTask.CompletedTask;
+        }
+
+        private object? Get(object address, ProxyCheckRequestOptions options)
+        {
+            if (!_entries.TryGetValue(new CacheKey(address, options), out var entry))
                 return null;
 
             return entry.ExpiresAt > DateTimeOffset.UtcNow ? entry.Result : null;
         }
 
-        /// <inheritdoc/>
-        public void Set(IPAddress ipAddress, ProxyCheckRequestOptions options, ProxyCheckResult.IpResult result)
+        private void Set(object address, ProxyCheckRequestOptions options, object result)
         {
             var now = DateTimeOffset.UtcNow;
             RemoveExpired(now);
 
-            _entries[CreateCacheKey(ipAddress, options)] = new CacheEntry(result, now + _maxCacheAge);
-        }
-
-        // Packs the options into one bit each, so two keys only match when every option matches.
-        // A missing risk level is sent as Disabled, so it is keyed the same way.
-        private static CacheKey CreateCacheKey(IPAddress ipAddress, ProxyCheckRequestOptions options)
-        {
-            var packed = 0;
-            if (options.IncludeVPN) packed |= 1 << 0;
-            if (options.UseTLS) packed |= 1 << 1;
-            if (options.IncludeASN) packed |= 1 << 2;
-            if (options.UseInference) packed |= 1 << 3;
-            if (options.IncludePort) packed |= 1 << 4;
-            if (options.IncludeLastSeen) packed |= 1 << 5;
-            packed |= (int)(options.RiskLevel ?? RiskLevel.Disabled) << 6;
-
-            return new CacheKey(ipAddress, packed);
+            // A very long age, such as TimeSpan.MaxValue, must not overflow.
+            var expiresAt = _maxCacheAge < DateTimeOffset.MaxValue - now ? now + _maxCacheAge : DateTimeOffset.MaxValue;
+            _entries[new CacheKey(address, options)] = new CacheEntry(result, expiresAt);
         }
 
         private void RemoveExpired(DateTimeOffset now)

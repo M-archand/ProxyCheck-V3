@@ -1,92 +1,33 @@
-﻿namespace ProxyCheck
+﻿using System;
+
+namespace ProxyCheck
 {
     /// <summary>
-    /// Request options that the cache provider receives together with each IP address
+    /// The settings that separate one cached answer from another. Instances cannot change and are equal when their
+    /// values are equal
     /// </summary>
-    public class ProxyCheckRequestOptions
+    /// <remarks>
+    /// <c>ToString()</c> formats the values in the current culture. A cache provider that builds a text key must format
+    /// <see cref="DayLimit"/> with the invariant culture instead.
+    /// </remarks>
+    public sealed record ProxyCheckRequestOptions
     {
         /// <summary>
-        /// Including checking for VPN
-        /// (Default: false)
+        /// How old a detection may be, in days from 0.01 to 60. Null leaves the limit to the API
+        /// (Default: null)
         /// </summary>
-        public bool IncludeVPN { get; set; }
-
-        /// <summary>
-        /// Use HTTPS when checking IP address (slower)
-        /// (Default: false)
-        /// </summary>
-        public bool UseTLS { get; set; }
-
-        /// <summary>
-        /// Enables viewing the ASN of the network the IP address belongs to
-        /// (Default: false)
-        /// </summary>
-        public bool IncludeASN { get; set; }
-
-        /// <summary>
-        /// Use the real-time inference engine
-        /// (Default: true)
-        /// </summary>
-        public bool UseInference { get; set; } = true;
-
-        /// <summary>
-        /// Includes port number the IP was last seen operating a proxy server on
-        /// (Default: false)
-        /// </summary>
-        public bool IncludePort { get; set; }
-
-        /// <summary>
-        /// Includes the last time the IP address was seen acting as a proxy server
-        /// (Default: false)
-        /// </summary>
-        public bool IncludeLastSeen { get; set; }
-
-        /// <summary>
-        /// Determines whether you will receive a risk score with the result. If enabled, a risk score will be included
-        /// with your response.<br/>
-        /// (Default: <see cref="RiskLevel.Disabled"/>) 
-        /// </summary>
-        public RiskLevel? RiskLevel { get; set; }
-
-        /// <inheritdoc/>
-        public override bool Equals(object? obj)
+        /// <exception cref="ArgumentOutOfRangeException">The value is outside 0.01 to 60</exception>
+        public double? DayLimit
         {
-            if (!(obj is ProxyCheckRequestOptions o))
-                return false;
+            get;
+            init
+            {
+                // The negated form also rejects NaN.
+                if (value is { } days && !(days >= 0.01 && days <= 60))
+                    throw new ArgumentOutOfRangeException(nameof(DayLimit), value, "Must be from 0.01 to 60 days.");
 
-            if (IncludeVPN != o.IncludeVPN)
-                return false;
-
-            if (UseTLS != o.UseTLS)
-                return false;
-
-            if (IncludeASN != o.IncludeASN)
-                return false;
-
-            if (UseInference != o.UseInference)
-                return false;
-
-            if (IncludePort != o.IncludePort)
-                return false;
-
-            if (RiskLevel != o.RiskLevel)
-                return false;
-
-            return IncludeLastSeen == o.IncludeLastSeen;
-        }
-
-        /// <inheritdoc/>
-        public override int GetHashCode()
-        {
-            var hash = 17;
-            hash = hash * 23 + IncludeVPN.GetHashCode();
-            hash = hash * 23 + UseTLS.GetHashCode();
-            hash = hash * 23 + IncludeASN.GetHashCode();
-            hash = hash * 23 + UseInference.GetHashCode();
-            hash = hash * 23 + IncludePort.GetHashCode();
-            hash = hash * 23 + IncludeLastSeen.GetHashCode();
-            hash = hash * 23 + RiskLevel.GetHashCode();
-            return hash;
+                field = value;
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Reflection;
 using NSubstitute;
 
@@ -22,10 +23,7 @@ public class RequestUriTest
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient().Returns(client);
 
-        var proxyCheck = new ProxyCheckClient(httpClientFactory, "test-api-key")
-        {
-            UseTLS = true
-        };
+        var proxyCheck = new ProxyCheckClient(httpClientFactory, "test-api-key");
 
         // Act
         await proxyCheck.QueryAsync("104.16.255.200");
@@ -38,11 +36,72 @@ public class RequestUriTest
             .Single();
 
         var uri = request.RequestUri!;
-        Assert.Equal("/v2/", uri.AbsolutePath);
+        Assert.Equal("/v3/", uri.AbsolutePath);
         Assert.DoesNotContain("key=", uri.AbsolutePath);
         Assert.Contains("key=test-api-key", uri.Query);
         Assert.Equal(
-            "https://proxycheck.io/v2/?key=test-api-key&vpn=0&asn=0&node=0&time=0&inf=1&port=0&seen=0&days=7&risk=0",
+            "https://proxycheck.io/v3/?key=test-api-key&ver=24-June-2026",
             uri.ToString());
+    }
+
+    [Fact]
+    public async Task DefaultQuerySendsOnlyTheApiVersion()
+    {
+        // Arrange
+        var handler = new RecordingHandler(() => """{ "status": "ok" }""");
+        var client = new ProxyCheckClient(handler.CreateFactory());
+
+        // Act
+        await client.QueryAsync("8.8.8.8");
+
+        // Assert
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("https://proxycheck.io/v3/?ver=24-June-2026", request.Url);
+        Assert.Equal("ips=8.8.8.8", request.Body);
+    }
+
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("ar-SA")]
+    public async Task DayLimitIsSentInTheSameFormInEveryCulture(string culture)
+    {
+        // Arrange
+        CultureInfo.CurrentCulture = new CultureInfo(culture);
+        var handler = new RecordingHandler(() => """{ "status": "ok" }""");
+        var client = new ProxyCheckClient(handler.CreateFactory()) { DayLimit = 0.5 };
+
+        // Act
+        await client.QueryAsync("8.8.8.8");
+
+        // Assert
+        Assert.EndsWith("&days=0.5", Assert.Single(handler.Requests).Url);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(0.009)]
+    [InlineData(60.01)]
+    [InlineData(double.NaN)]
+    public void DayLimitOutsideTheRangeIsRejected(double days)
+    {
+        // Arrange
+        var client = new ProxyCheckClient(Substitute.For<IHttpClientFactory>()) { DayLimit = 7 };
+
+        // Act
+        var fromClient = Assert.Throws<ArgumentOutOfRangeException>(() => client.DayLimit = days);
+        var fromOptions = Assert.Throws<ArgumentOutOfRangeException>(
+            () => new ProxyCheckRequestOptions { DayLimit = days });
+
+        // Assert
+        Assert.Equal("DayLimit", fromClient.ParamName);
+        Assert.Equal("DayLimit", fromOptions.ParamName);
+        Assert.Equal(7, client.DayLimit);
+
+        // Both ends of the range are valid.
+        client.DayLimit = 0.01;
+        Assert.Equal(0.01, client.DayLimit);
+        client.DayLimit = 60;
+        Assert.Equal(60, client.DayLimit);
     }
 }

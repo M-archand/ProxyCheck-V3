@@ -10,19 +10,20 @@ public class SimpleInMemoryCacheTest
     public async Task ConcurrentReadsAndWritesKeepTheCacheUsable()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var cache = new SimpleInMemoryCache();
         var options = new ProxyCheckRequestOptions();
         const int writers = 4;
         const int writesPerWriter = 500;
 
         // Act
-        var tasks = Enumerable.Range(0, writers).Select(writer => Task.Run(() =>
+        var tasks = Enumerable.Range(0, writers).Select(writer => Task.Run(async () =>
         {
             for (var i = 0; i < writesPerWriter; i++)
             {
                 var ip = CreateIp(writer, i);
-                cache.Set(ip, options, new ProxyCheckResult.IpResult());
-                cache.Get(ip, options);
+                await cache.SetAsync(ip, options, IpResult.FromJson("{}"), cancellationToken);
+                await cache.GetAsync(ip, options, cancellationToken);
             }
         }));
         await Task.WhenAll(tasks);
@@ -32,41 +33,58 @@ public class SimpleInMemoryCacheTest
         {
             for (var i = 0; i < writesPerWriter; i++)
             {
-                Assert.NotNull(cache.Get(CreateIp(writer, i), options));
+                Assert.NotNull(await cache.GetAsync(CreateIp(writer, i), options, cancellationToken));
             }
         }
     }
 
     [Fact]
-    public void ExpiredRecordsAreNotReturned()
+    public async Task ExpiredRecordsAreNotReturned()
     {
         // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
         var cache = new SimpleInMemoryCache(TimeSpan.Zero);
         var options = new ProxyCheckRequestOptions();
         var ip = IPAddress.Parse("10.0.0.1");
 
         // Act
-        cache.Set(ip, options, new ProxyCheckResult.IpResult());
+        await cache.SetAsync(ip, options, IpResult.FromJson("{}"), cancellationToken);
 
         // Assert
-        Assert.Null(cache.Get(ip, options));
+        Assert.Null(await cache.GetAsync(ip, options, cancellationToken));
     }
 
     [Fact]
-    public void RecordsStayKeyedByTheOptionsTheyWereStoredWith()
+    public async Task RecordsWithTheLongestAgeAreReturned()
     {
         // Arrange
-        var cache = new SimpleInMemoryCache();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var cache = new SimpleInMemoryCache(TimeSpan.MaxValue);
         var options = new ProxyCheckRequestOptions();
         var ip = IPAddress.Parse("10.0.0.1");
-        cache.Set(ip, options, new ProxyCheckResult.IpResult());
 
         // Act
-        options.IncludeVPN = true;
+        await cache.SetAsync(ip, options, IpResult.FromJson("{}"), cancellationToken);
 
         // Assert
-        Assert.Null(cache.Get(ip, options));
-        Assert.NotNull(cache.Get(ip, new ProxyCheckRequestOptions()));
+        Assert.NotNull(await cache.GetAsync(ip, options, cancellationToken));
+    }
+
+    [Fact]
+    public async Task RecordsStayKeyedByTheOptionsTheyWereStoredWith()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var cache = new SimpleInMemoryCache();
+        var ip = IPAddress.Parse("10.0.0.1");
+        var stored = new ProxyCheckRequestOptions { DayLimit = 1 };
+
+        // Act
+        await cache.SetAsync(ip, stored, IpResult.FromJson("{}"), cancellationToken);
+
+        // Assert
+        Assert.Null(await cache.GetAsync(ip, new ProxyCheckRequestOptions { DayLimit = 2 }, cancellationToken));
+        Assert.NotNull(await cache.GetAsync(ip, new ProxyCheckRequestOptions { DayLimit = 1 }, cancellationToken));
     }
 
     [Fact]
@@ -78,7 +96,7 @@ public class SimpleInMemoryCacheTest
             .GetType()
             .GetMethod("SendAsync", BindingFlags.NonPublic | BindingFlags.Instance)!
             .Invoke(handler, [Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>()]);
-        handler.ReturnsResponse(HttpStatusCode.OK, """{ "status": "ok", "104.16.255.200": { "proxy": "yes" } }""");
+        handler.ReturnsResponse(HttpStatusCode.OK, """{ "status": "ok", "104.16.255.200": { "detections": { "proxy": true } } }""");
 
         using var client = new HttpClient(handler);
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
@@ -91,7 +109,7 @@ public class SimpleInMemoryCacheTest
         var second = await proxyCheck.QueryAsync(ip);
 
         // Assert
-        Assert.True(second.Results[ip].IsProxy);
+        Assert.True(second.Results[ip].Detections?.Proxy);
         Assert.Single(handler.ReceivedCalls(), call => call.GetMethodInfo().Name == "SendAsync");
     }
 

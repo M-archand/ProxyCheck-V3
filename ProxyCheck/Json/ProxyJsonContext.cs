@@ -1,17 +1,11 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ProxyCheck
 {
-    [JsonSourceGenerationOptions(
-        PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-        Converters = new []
-        {
-            typeof(JsonStringEnumConverter<StatusResult>),
-            typeof(JsonStringEnumConverter<RiskLevel>)
-        }
-    )]
-    [JsonSerializable(typeof(ProxyCheckResult))]
-    [JsonSerializable(typeof(ProxyCheckResult.IpResult))]
+    [JsonSerializable(typeof(Dictionary<string, JsonElement>))]
+    [JsonSerializable(typeof(JsonElement))]
     internal partial class ProxyJsonContext : JsonSerializerContext
     {
     }

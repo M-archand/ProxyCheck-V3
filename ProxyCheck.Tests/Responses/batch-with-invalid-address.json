@@ -1,0 +1,61 @@
+{
+    "version": "24-June-2026",
+    "status": "ok",
+    "8.8.8.8": {
+        "network": {
+            "asn": "AS15169",
+            "range": "8.8.8.0/24",
+            "hostname": null,
+            "provider": "Google LLC",
+            "organisation": "Level 3",
+            "type": "Business"
+        },
+        "location": {
+            "continent_name": "North America",
+            "continent_code": "NA",
+            "country_name": "United States",
+            "country_code": "US",
+            "region_name": "California",
+            "region_code": "CA",
+            "city_name": "Mountain View",
+            "postal_code": "94043",
+            "latitude": 37.422,
+            "longitude": -122.085,
+            "timezone": "America/Los_Angeles",
+            "currency": {
+                "name": "Dollar",
+                "code": "USD",
+                "symbol": "$"
+            }
+        },
+        "device_estimate": {
+            "address": 0,
+            "subnet": 207
+        },
+        "detections": {
+            "proxy": false,
+            "vpn": false,
+            "compromised": false,
+            "scraper": false,
+            "tor": false,
+            "hosting": false,
+            "anonymous": false,
+            "risk": 0,
+            "confidence": 100,
+            "first_seen": null,
+            "last_seen": null,
+            "times_seen": null
+        },
+        "detection_history": {
+            "delisted": true,
+            "delist_datetime": "2026-12-17T02:12:36Z"
+        },
+        "attack_history": null,
+        "operator": null,
+        "last_updated": "2026-12-21T18:01:45Z"
+    },
+    "127.0.0.1": {
+        "error": "Invalid or Internal IP Address."
+    },
+    "query_time": 9
+}

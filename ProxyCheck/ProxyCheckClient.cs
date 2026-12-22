@@ -1,20 +1,32 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Text;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace ProxyCheck
 {
     /// <summary>
-    /// Client for the proxycheck.io v2 API
+    /// Client for the proxycheck.io v3 API. It checks IP addresses and email addresses
     /// </summary>
     public class ProxyCheckClient
     {
+        private const string ProxyCheckUrl = "https://proxycheck.io/v3/";
+        private const string ApiVersion = "24-June-2026";
+        private const int MaxAddresses = 1000;
+
+        // The library adds these entries itself, for an address that the API left out of its answer.
+        private const string NoAnswerJson = """{"error":"The API sent no result for this address."}""";
+        private static readonly IpResult NoIpAnswer = IpResult.FromJson(NoAnswerJson);
+        private static readonly EmailResult NoEmailAnswer = EmailResult.FromJson(NoAnswerJson);
+
+        private readonly IHttpClientFactory _clientFactory;
+        private ProxyCheckRequestOptions _options = new();
+
         /// <summary>
         /// Creates the ProxyCheckClient object with optional API key and cache provider
         /// </summary>
@@ -61,45 +73,6 @@ namespace ProxyCheck
         {
         }
 
-        private const string ProxyCheckUrl = "proxycheck.io/v2";
-
-        /// <summary>
-        /// Builds the request URL. Every option, including the API key, goes into the query
-        /// string, escaped, so nothing ends up in the path (where HTTP tracing doesn't redact it).
-        /// </summary>
-        private string BuildRequestUrl()
-        {
-            var query = new List<KeyValuePair<string, string>>();
-            if (!string.IsNullOrWhiteSpace(ApiKey))
-            {
-                query.Add(new KeyValuePair<string, string>("key", ApiKey));
-            }
-
-            query.Add(Flag("vpn", IncludeVPN));
-            query.Add(Flag("asn", IncludeASN));
-            query.Add(Flag("node", IncludeNode));
-            query.Add(Flag("time", IncludeTime));
-            query.Add(Flag("inf", UseInference));
-            query.Add(Flag("port", IncludePort));
-            query.Add(Flag("seen", IncludeLastSeen));
-            query.Add(Number("days", DayLimit));
-            query.Add(Number("risk", (int)RiskLevel));
-
-            var queryString = string.Join(
-                "&",
-                query.Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
-            return $"{(UseTLS ? "https" : "http")}://{ProxyCheckUrl}/?{queryString}";
-        }
-
-        private static KeyValuePair<string, string> Flag(string name, bool value)
-            => new KeyValuePair<string, string>(name, value ? "1" : "0");
-
-        private static KeyValuePair<string, string> Number(string name, int value)
-            => new KeyValuePair<string, string>(name, value.ToString(System.Globalization.CultureInfo.InvariantCulture));
-
-        private ProxyCheckRequestOptions _options = new();
-        private readonly IHttpClientFactory _clientFactory;
-
         /// <summary>
         /// The cache provider to use, or null to query the API every time
         /// (Default: null)
@@ -112,72 +85,6 @@ namespace ProxyCheck
         /// </summary>
         public string ApiKey { get; set; }
 
-        #region Request options kept here for legacy reasons
-
-        /// <summary>
-        /// Including checking for VPN
-        /// (Default: false)
-        /// </summary>
-        public bool IncludeVPN
-        {
-            get => _options.IncludeVPN;
-            set => _options.IncludeVPN = value;
-        }
-
-        /// <summary>
-        /// Use HTTPS when checking IP address (slower)
-        /// (Default: false)
-        /// </summary>
-        public bool UseTLS
-        {
-            get => _options.UseTLS;
-            set => _options.UseTLS = value;
-        }
-
-        /// <summary>
-        /// Enables viewing the ASN of the network the IP address belongs to
-        /// (Default: false)
-        /// </summary>
-        public bool IncludeASN
-        {
-            get => _options.IncludeASN;
-            set => _options.IncludeASN = value;
-        }
-
-
-        /// <summary>
-        /// Use the real-time inference engine
-        /// (Default: true)
-        /// </summary>
-        public bool UseInference
-        {
-            get => _options.UseInference;
-            set => _options.UseInference = value;
-        }
-
-        /// <summary>
-        /// Includes port number the IP was last seen operating a proxy server on
-        /// (Default: false)
-        /// </summary>
-        public bool IncludePort
-        {
-            get => _options.IncludePort;
-            set => _options.IncludePort = value;
-        }
-
-        /// <summary>
-        /// Includes the last time the IP address was seen acting as a proxy server
-        /// (Default: false)
-        /// </summary>
-        public bool IncludeLastSeen
-        {
-            get => _options.IncludeLastSeen;
-            set => _options.IncludeLastSeen = value;
-        }
-
-
-        #endregion
-
         /// <summary>
         /// Includes the answering node in the reply
         /// (Default: false)
@@ -185,53 +92,39 @@ namespace ProxyCheck
         public bool IncludeNode { get; set; }
 
         /// <summary>
-        /// Includes the time it took for query
-        /// (Default: false)
+        /// How old a detection may be, in days from 0.01 to 60. Null leaves the limit to the API
+        /// (Default: null)
         /// </summary>
-        public bool IncludeTime { get; set; }
-
-        /// <summary>
-        /// Restircts the proxy results between now and amount specifed days ago.
-        /// (Default: 7)
-        /// </summary>
-        public int DayLimit { get; set; } = 7;
-
-        /// <summary>
-        /// Determines whether you will receive a risk score with the result. If enabled, a risk score will be included
-        /// with your response.<br/>
-        /// (Default: <see cref="RiskLevel.Disabled"/>) 
-        /// </summary>
-        public RiskLevel RiskLevel
+        /// <exception cref="ArgumentOutOfRangeException">The value is outside 0.01 to 60</exception>
+        public double? DayLimit
         {
-            get => _options.RiskLevel ?? RiskLevel.Disabled;
-            set => _options.RiskLevel = value;
+            get => _options.DayLimit;
+            set => _options = new ProxyCheckRequestOptions { DayLimit = value };
         }
 
-
         /// <summary>
-        /// Checks to see if the given IP address is a proxy
+        /// Checks an IP address or an email address
         /// </summary>
-        /// <param name="ipAddress">The IP address to check</param>
+        /// <param name="address">The IP address or email address to check</param>
         /// <param name="tag">Optional tag</param>
-        /// <exception cref="ProxyCheckException">An error has occured</exception>
+        /// <exception cref="ArgumentNullException">The text is null</exception>
+        /// <exception cref="ArgumentException">The text is neither an IP address nor an email address</exception>
+        /// <exception cref="ProxyCheckException">An error has occurred</exception>
         /// <returns>Object describing the result.</returns>
-        public async Task<ProxyCheckResult> QueryAsync(string ipAddress, string tag = "")
+        public async Task<ProxyCheckResult> QueryAsync(string address, string tag = "")
         {
-            if (ipAddress == null)
-                throw new ArgumentNullException(nameof(ipAddress));
+            if (address == null)
+                throw new ArgumentNullException(nameof(address));
 
-            if (!IPAddress.TryParse(ipAddress, out var ip))
-                throw new ArgumentException("Must be a valid IP", nameof(ipAddress));
-
-            return await QueryAsync(ip, tag);
+            return await QueryTextAsync([address], nameof(address), tag);
         }
 
         /// <summary>
-        /// Checks to see if the given IP address is a proxy
+        /// Checks an IP address
         /// </summary>
         /// <param name="ipAddress">The IP address to check</param>
         /// <param name="tag">Optional tag</param>
-        /// <exception cref="ProxyCheckException">An error has occured</exception>
+        /// <exception cref="ProxyCheckException">An error has occurred</exception>
         /// <returns>Object describing the result.</returns>
         public async Task<ProxyCheckResult> QueryAsync(IPAddress ipAddress, string tag = "")
         {
@@ -239,137 +132,178 @@ namespace ProxyCheck
         }
 
         /// <summary>
-        /// Checks to see if the given IP address is a proxy
+        /// Checks IP addresses and email addresses, also both in one query
         /// </summary>
-        /// <param name="ipAddresses">The IP addresses to check</param>
+        /// <param name="addresses">The IP addresses and email addresses to check, at most 1,000 different ones</param>
         /// <param name="tag">Optional tag</param>
-        /// <exception cref="ProxyCheckException">An error has occured</exception>
+        /// <exception cref="ArgumentNullException">The array is null</exception>
+        /// <exception cref="ArgumentException">The array is empty, has more than 1,000 different addresses, or contains a text
+        /// that is neither an IP address nor an email address</exception>
+        /// <exception cref="ProxyCheckException">An error has occurred</exception>
         /// <returns>Object describing the result.</returns>
-        public async Task<ProxyCheckResult> QueryAsync(string[] ipAddresses, string tag = "")
+        public async Task<ProxyCheckResult> QueryAsync(string[] addresses, string tag = "")
         {
-            if (ipAddresses == null)
-                throw new ArgumentNullException(nameof(ipAddresses));
+            if (addresses == null)
+                throw new ArgumentNullException(nameof(addresses));
 
-            if (ipAddresses.Length == 0)
-                throw new ArgumentException("Must have at least 1 IP address", nameof(ipAddresses));
+            if (addresses.Length == 0)
+                throw new ArgumentException("Must have at least 1 address", nameof(addresses));
 
-            List<IPAddress> ips = new List<IPAddress>(ipAddresses.Length);
-            foreach (var ipString in ipAddresses)
-            {
-                if (!IPAddress.TryParse(ipString, out var ip))
-                    throw new ArgumentException(
-                        $"Invalid IP address provided. `{ipString}` is not a valid IP");
-
-                ips.Add(ip);
-            }
-
-            return await QueryAsync(ips.ToArray(), tag);
+            return await QueryTextAsync(addresses, nameof(addresses), tag);
         }
 
         /// <summary>
-        /// Checks to see if the given IP address is a proxy
+        /// Checks IP addresses
         /// </summary>
-        /// <param name="ipAddresses">The IP addresses to check</param>
+        /// <param name="ipAddresses">The IP addresses to check, at most 1,000 different ones</param>
         /// <param name="tag">Optional tag</param>
-        /// <exception cref="ProxyCheckException">An error has occured</exception>
+        /// <exception cref="ArgumentException">The array is empty or has more than 1,000 different addresses</exception>
+        /// <exception cref="ProxyCheckException">An error has occurred</exception>
         /// <returns>Object describing the result.</returns>
         public async Task<ProxyCheckResult> QueryAsync(IPAddress[] ipAddresses, string tag = "")
         {
-            // We use this for if the cache is used and query is 100% cache hits
-            Stopwatch sw = new Stopwatch();
-
             if (!ipAddresses.Any())
-                throw new ArgumentException("Must contain at least 1 IP Address",
-                    nameof(ipAddresses));
+                throw new ArgumentException("Must contain at least 1 IP Address", nameof(ipAddresses));
 
-            ProxyCheckResult? cached = null;
-            if (CacheProvider != null)
+            return await QueryCoreAsync(ipAddresses.ToArray(), [], nameof(ipAddresses), tag);
+        }
+
+        private async Task<ProxyCheckResult> QueryTextAsync(string[] addresses, string parameterName, string tag)
+        {
+            var ipAddresses = new List<IPAddress>();
+            var emailAddresses = new List<string>();
+            foreach (var address in addresses)
             {
-                sw.Start();
-
-                List<IPAddress>? misses = null;
-                foreach (var ip in ipAddresses)
+                if (address != null && address.Contains('@'))
                 {
-                    var cachedResult = CacheProvider.Get(ip, _options);
-                    if (cachedResult == null)
-                    {
-                        misses ??= new List<IPAddress>(ipAddresses.Length);
-                        misses.Add(ip);
-                        continue;
-                    }
+                    if (!IsEmailAddress(address))
+                        throw new ArgumentException($"`{address}` is not a valid email address", parameterName);
 
-                    cached ??= new ProxyCheckResult
-                    {
-                        Status = StatusResult.OK,
-                        Node = IncludeNode ? "CACHE" : null
-                    };
-                    cached.Results[ip] = cachedResult;
+                    emailAddresses.Add(address);
                 }
-
-                sw.Stop();
-
-                if (misses == null) // All cache hits
+                else
                 {
-                    cached!.QueryTime = sw.Elapsed;
-                    return cached;
-                }
+                    if (!IPAddress.TryParse(address, out var ip))
+                        throw new ArgumentException($"`{address}` is not a valid IP address", parameterName);
 
-                // Only the misses go to the api
-                ipAddresses = misses.ToArray();
+                    ipAddresses.Add(ip);
+                }
             }
 
-            var url = BuildRequestUrl();
+            return await QueryCoreAsync(ipAddresses, emailAddresses, parameterName, tag);
+        }
 
+        // The addresses are lists that belong to this query, so the caller cannot change them while it runs.
+        private async Task<ProxyCheckResult> QueryCoreAsync(IReadOnlyCollection<IPAddress> ipAddresses,
+            IReadOnlyCollection<string> emailAddresses, string parameterName, string tag)
+        {
+            // Two forms of one address are one lookup and one entry in the request.
+            var ipMisses = ipAddresses.Select(Normalize).ToHashSet();
+            var emailMisses = emailAddresses.ToHashSet();
+            if (ipMisses.Count + emailMisses.Count > MaxAddresses)
+                throw new ArgumentException($"Must contain at most {MaxAddresses} different addresses", parameterName);
+
+            // Read every setting before the first await. A change during the query must not affect it.
+            var cache = CacheProvider;
+            var options = _options;
+            var url = BuildRequestUrl(ApiKey, IncludeNode, options);
+
+            var ipResults = new Dictionary<IPAddress, IpResult>();
+            var emailResults = new Dictionary<string, EmailResult>();
+            if (cache != null)
+            {
+                foreach (var ip in ipMisses)
+                {
+                    if (await cache.GetAsync(ip, options) is { } hit)
+                        ipResults.Add(ip, hit);
+                }
+
+                foreach (var email in emailMisses)
+                {
+                    if (await cache.GetAsync(email, options) is { } hit)
+                        emailResults.Add(email, hit);
+                }
+
+                ipMisses.ExceptWith(ipResults.Keys);
+                emailMisses.ExceptWith(emailResults.Keys);
+            }
+
+            ApiAnswer? answer = null;
+            if (ipMisses.Count + emailMisses.Count > 0)
+            {
+                answer = await SendAsync(url, ipMisses, emailMisses, tag, cache, options);
+                var answered = answer.Status is StatusResult.OK or StatusResult.Warning;
+
+                foreach (var ip in ipMisses)
+                {
+                    if (answer.Results.TryGetValue(ip, out var result))
+                        ipResults.Add(ip, result);
+                    else if (answered)
+                        ipResults.Add(ip, NoIpAnswer);
+                }
+
+                foreach (var email in emailMisses)
+                {
+                    if (answer.EmailResults.TryGetValue(email, out var result))
+                        emailResults.Add(email, result);
+                    else if (answered)
+                        emailResults.Add(email, NoEmailAnswer);
+                }
+            }
+
+            // Every address gets its result under the IPAddress that was passed.
+            var results = new Dictionary<IPAddress, IpResult>();
+            foreach (var ip in ipAddresses)
+            {
+                if (ipResults.TryGetValue(Normalize(ip), out var result))
+                    results[ip] = result;
+            }
+
+            return new ProxyCheckResult(results.AsReadOnly(), emailResults.AsReadOnly(), answer);
+        }
+
+        private async Task<ApiAnswer> SendAsync(string url, IReadOnlyCollection<IPAddress> ipAddresses,
+            IReadOnlyCollection<string> emailAddresses, string tag, IProxyCheckCacheProvider? cache,
+            ProxyCheckRequestOptions options)
+        {
             using var client = _clientFactory.CreateClient();
 
-            Dictionary<string, string> postData = new Dictionary<string, string>();
-
-            var ipListString = string.Join(",", ipAddresses.Select(c => c.ToString()));
-            postData.Add("ips", ipListString);
-
+            var postData = new Dictionary<string, string>
+            {
+                ["ips"] = string.Join(",", ipAddresses.Select(ip => ip.ToString()).Concat(emailAddresses))
+            };
             if (!string.IsNullOrWhiteSpace(tag))
                 postData.Add("tag", tag);
 
-            FormUrlEncodedContent content = new FormUrlEncodedContent(postData);
+            using var content = new FormUrlEncodedContent(postData);
 
             try
             {
-                var response = await client.PostAsync(url, content);
-                ProxyCheckResult? result;
+                using var response = await client.PostAsync(url, content);
+                using var stream = await response.Content.ReadAsStreamAsync();
+                var values = await JsonSerializer.DeserializeAsync(stream,
+                    ProxyJsonContext.Default.DictionaryStringJsonElement);
+                if (values == null)
+                    throw new JsonException("The answer is null.");
 
-                using (var stream = await response.Content.ReadAsStreamAsync())
+                var answer = new ApiAnswer(values, ipAddresses, emailAddresses);
+                if (cache != null)
                 {
-                    result = await JsonSerializer.DeserializeAsync(stream,
-                        ProxyJsonContext.Default.ProxyCheckResult);
+                    // Without detections, the entry says nothing about the address, so the next query asks again.
+                    foreach (var (ip, result) in answer.Results)
+                    {
+                        if (result.Error == null && result.Detections != null)
+                            await cache.SetAsync(ip, options, result);
+                    }
+
+                    foreach (var (email, result) in answer.EmailResults)
+                    {
+                        if (result.Error == null && result.Detections != null)
+                            await cache.SetAsync(email, options, result);
+                    }
                 }
 
-                if (result == null)
-                    throw new ProxyCheckException("No result from server");
-
-                // We want to update the cache now
-                if (CacheProvider != null)
-                {
-                    foreach (var item in result.Results)
-                        CacheProvider.Set(item.Key, _options, item.Value);
-                }
-
-                if (cached == null) // Return current results as none were cache hits
-                    return result;
-
-                foreach (var item in cached.Results)
-                {
-                    if (result.Results.ContainsKey(item.Key))
-                        continue; // We don't want to include a cache hit from an IP that was somehow gotten from API too.
-
-                    result.Results.Add(item.Key, item.Value);
-                }
-
-                return result;
-
-            }
-            catch (ArgumentNullException e)
-            {
-                throw new ProxyCheckException("URL should not be NULL", e);
+                return answer;
             }
             catch (JsonException e)
             {
@@ -381,6 +315,47 @@ namespace ProxyCheck
             }
         }
 
+        /// <summary>
+        /// Builds the request URL. Every option, including the API key, goes into the query
+        /// string, escaped, so nothing ends up in the path (where HTTP tracing doesn't redact it).
+        /// </summary>
+        private static string BuildRequestUrl(string apiKey, bool includeNode, ProxyCheckRequestOptions options)
+        {
+            var query = new List<KeyValuePair<string, string>>();
+            if (!string.IsNullOrWhiteSpace(apiKey))
+                query.Add(new KeyValuePair<string, string>("key", apiKey));
+
+            query.Add(new KeyValuePair<string, string>("ver", ApiVersion));
+            if (includeNode)
+                query.Add(new KeyValuePair<string, string>("node", "1"));
+
+            if (options.DayLimit is { } days)
+                query.Add(new KeyValuePair<string, string>("days", days.ToString(CultureInfo.InvariantCulture)));
+
+            var queryString = string.Join(
+                "&",
+                query.Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
+            return $"{ProxyCheckUrl}?{queryString}";
+        }
+
+        // The form that is sent and cached: IPv4 for an IPv4-mapped IPv6 address, and no scope ID, because it only
+        // has a meaning on this machine.
+        private static IPAddress Normalize(IPAddress ip)
+        {
+            if (ip.IsIPv4MappedToIPv6)
+                return ip.MapToIPv4();
+
+            return ip.AddressFamily == AddressFamily.InterNetworkV6 ? new IPAddress(ip.GetAddressBytes()) : ip;
+        }
+
+        // A comma separates the addresses in the request, so it would turn one address into two.
+        private static bool IsEmailAddress(string text)
+        {
+            var at = text.IndexOf('@');
+            return at > 0
+                   && at < text.Length - 1
+                   && at == text.LastIndexOf('@')
+                   && !text.Any(c => c == ',' || char.IsWhiteSpace(c) || char.IsControl(c));
+        }
     }
 }
-

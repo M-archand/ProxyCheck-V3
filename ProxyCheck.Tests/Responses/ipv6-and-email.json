@@ -1,0 +1,60 @@
+{
+    "version": "24-June-2026",
+    "status": "ok",
+    "2001:4860:4860:0:0:0:0:8888": {
+        "network": {
+            "asn": "AS15169",
+            "range": "2001:4860:4860::/46",
+            "hostname": null,
+            "provider": "Google LLC",
+            "organisation": "Google LLC",
+            "type": "Business"
+        },
+        "location": {
+            "continent_name": "North America",
+            "continent_code": "NA",
+            "country_name": "Canada",
+            "country_code": "CA",
+            "region_name": "Quebec",
+            "region_code": "QC",
+            "city_name": "Montreal",
+            "postal_code": "H4X",
+            "latitude": 45.5019,
+            "longitude": -73.5674,
+            "timezone": "America/Toronto",
+            "currency": {
+                "name": "Dollar",
+                "code": "CAD",
+                "symbol": "CA$"
+            }
+        },
+        "device_estimate": {
+            "address": 0,
+            "subnet": 0
+        },
+        "detections": {
+            "proxy": false,
+            "vpn": false,
+            "compromised": false,
+            "scraper": false,
+            "tor": false,
+            "hosting": false,
+            "anonymous": false,
+            "risk": 0,
+            "confidence": 100,
+            "first_seen": null,
+            "last_seen": null,
+            "times_seen": null
+        },
+        "detection_history": null,
+        "attack_history": null,
+        "operator": null,
+        "last_updated": "2026-12-21T18:01:45Z"
+    },
+    "test@example.com": {
+        "detections": {
+            "disposable": true
+        }
+    },
+    "query_time": 9
+}
