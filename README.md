@@ -17,7 +17,7 @@ var client = new ProxyCheckClient(httpClientFactory, "your-api-key")
 var result = await client.QueryAsync("104.16.255.200");
 ```
 
-`httpClientFactory` is an `IHttpClientFactory`, for example the one that dependency injection provides after `services.AddHttpClient()`. `result.Results` maps each queried IP address to its result.
+`httpClientFactory` is an `IHttpClientFactory`, for example the one that dependency injection provides after `services.AddHttpClient()`. `result.Results` is a dictionary from `IPAddress` to the result for that address. Check `result.Status` first: if the API denies or fails the query, `QueryAsync` throws no exception, and `Results` has no entry for the queried address.
 
 This package is not on nuget.org. The package with the ID `ProxyCheck` there is the original project by hollow87.
 

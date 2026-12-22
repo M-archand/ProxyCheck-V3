@@ -38,6 +38,9 @@ using JetBrains.Annotations;
 
 namespace ProxyCheck
 {
+    /// <summary>
+    /// Client for the proxycheck.io v2 API
+    /// </summary>
     [PublicAPI]
     public class ProxyCheckClient
     {
@@ -74,6 +77,13 @@ namespace ProxyCheck
             _clientFactory = clientFactory;
         }
 
+        /// <summary>
+        /// Creates the ProxyCheckClient object with a cache provider and without an API key
+        /// </summary>
+        /// <remarks>
+        /// This constructor is obsolete and will be removed in the future.
+        /// </remarks>
+        /// <param name="cacheProvider">Cache provider to use</param>
         [Obsolete("Use the constructor with IHttpClientFactory")]
         public ProxyCheckClient(IProxyCheckCacheProvider cacheProvider)
             : this("", cacheProvider)
@@ -119,6 +129,10 @@ namespace ProxyCheck
         private ProxyCheckRequestOptions _options = new();
         private readonly IHttpClientFactory _clientFactory;
 
+        /// <summary>
+        /// The cache provider to use, or null to query the API every time
+        /// (Default: null)
+        /// </summary>
         public IProxyCheckCacheProvider? CacheProvider { get; set; }
 
         /// <summary>

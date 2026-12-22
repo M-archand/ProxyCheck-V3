@@ -5,6 +5,9 @@ using System.Threading;
 
 namespace ProxyCheck
 {
+    /// <summary>
+    /// Thread-safe cache provider that keeps results in memory
+    /// </summary>
     public class SimpleInMemoryCache : IProxyCheckCacheProvider
     {
         private static readonly TimeSpan CleanupInterval = TimeSpan.FromMinutes(1);
@@ -17,15 +20,23 @@ namespace ProxyCheck
 
         private readonly record struct CacheEntry(ProxyCheckResult.IpResult Result, DateTimeOffset ExpiresAt);
 
+        /// <summary>
+        /// Creates the cache with a maximum age of one hour
+        /// </summary>
         public SimpleInMemoryCache()
         {
         }
 
+        /// <summary>
+        /// Creates the cache with the given maximum age
+        /// </summary>
+        /// <param name="maxCacheAge">How long a result stays valid after it was stored</param>
         public SimpleInMemoryCache(TimeSpan maxCacheAge)
         {
             _maxCacheAge = maxCacheAge;
         }
 
+        /// <inheritdoc/>
         public ProxyCheckResult.IpResult? Get(IPAddress ipAddress, ProxyCheckRequestOptions options)
         {
             if (!_entries.TryGetValue(CreateCacheKey(ipAddress, options), out var entry))
@@ -34,6 +45,7 @@ namespace ProxyCheck
             return entry.ExpiresAt > DateTimeOffset.UtcNow ? entry.Result : null;
         }
 
+        /// <inheritdoc/>
         public void Set(IPAddress ipAddress, ProxyCheckRequestOptions options, ProxyCheckResult.IpResult result)
         {
             var now = DateTimeOffset.UtcNow;

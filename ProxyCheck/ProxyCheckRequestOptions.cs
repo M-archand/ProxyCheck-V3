@@ -2,6 +2,9 @@
 
 namespace ProxyCheck
 {
+    /// <summary>
+    /// Request options that the cache provider receives together with each IP address
+    /// </summary>
     [PublicAPI]
     public class ProxyCheckRequestOptions
     {
@@ -48,6 +51,7 @@ namespace ProxyCheck
         /// </summary>
         public RiskLevel? RiskLevel { get; set; }
 
+        /// <inheritdoc/>
         public override bool Equals(object? obj)
         {
             if (!(obj is ProxyCheckRequestOptions o))
@@ -74,6 +78,7 @@ namespace ProxyCheck
             return IncludeLastSeen == o.IncludeLastSeen;
         }
 
+        /// <inheritdoc/>
         public override int GetHashCode()
         {
             var hash = 17;

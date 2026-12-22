@@ -32,6 +32,7 @@
     <FileVersion>2.0.0.0</FileVersion>
     <AssemblyName>ProxyCheck</AssemblyName>
     <RootNamespace>ProxyCheck</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>Top.gg B.V.</Authors>
   </PropertyGroup>
   

@@ -34,11 +34,17 @@ using JetBrains.Annotations;
 
 namespace ProxyCheck
 {
+    /// <summary>
+    /// The answer to a query
+    /// </summary>
     [PublicAPI]
     public class ProxyCheckResult
     {
         private IpResultDictionary _resultsDictionary;
 
+        /// <summary>
+        /// Creates an empty result
+        /// </summary>
         public ProxyCheckResult()
         {
             Results = new Dictionary<IPAddress, IpResult>();
@@ -63,6 +69,9 @@ namespace ProxyCheck
         [JsonIgnore]
         public Dictionary<IPAddress, IpResult> Results { get; internal set; }
 
+        /// <summary>
+        /// Response entries that no other property maps. IP address entries are listed too, serialized from <see cref="Results"/>
+        /// </summary>
         [JsonExtensionData]
         public IDictionary<string, JsonElement> ExtensionData
         {
@@ -84,6 +93,9 @@ namespace ProxyCheck
         [JsonPropertyName("query time")]
         public TimeSpan? QueryTime { get; set; }
 
+        /// <summary>
+        /// The result for one IP address
+        /// </summary>
         [PublicAPI]
         public class IpResult
         {
