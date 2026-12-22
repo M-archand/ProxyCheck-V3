@@ -13,12 +13,11 @@
     <StartupObject />
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <Company>Top.gg B.V.</Company>
-    <Description>Wraps around proxycheck.io, forked from hollow87 to continue maintenance.</Description>
-    <Copyright>Public Domain</Copyright>
-    <PackageLicense>https://github.com/hollow87/ProxyCheck/blob/master/LICENSE</PackageLicense>
-    <PackageProjectUrl>https://github.com/top-gg/ProxyCheck</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/top-gg/ProxyCheck</RepositoryUrl>
+    <Description>Wraps around proxycheck.io. Originally written by hollow87, later forked by Top.gg.</Description>
+    <Copyright>Copyright (C) 2026 M-archand</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/M-archand/ProxyCheck-V3</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/M-archand/ProxyCheck-V3</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>proxy,proxycheck</PackageTags>
     <NeutralLanguage />
@@ -33,7 +32,7 @@
     <AssemblyName>ProxyCheck</AssemblyName>
     <RootNamespace>ProxyCheck</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Authors>Top.gg B.V.</Authors>
+    <Authors>M-archand</Authors>
   </PropertyGroup>
   
   <PropertyGroup Condition="$(TargetFramework) == 'net8.0'">
