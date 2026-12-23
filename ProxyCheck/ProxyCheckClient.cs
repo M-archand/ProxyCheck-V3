@@ -144,7 +144,8 @@ namespace ProxyCheck
         /// Checks an IP address or an email address
         /// </summary>
         /// <param name="address">The IP address or email address to check. An IPv4 address has four decimal numbers without
-        /// leading zeros, and an IPv6 address has no brackets, commas or white space</param>
+        /// leading zeros, and an IPv6 address has no brackets, commas, semicolons, vertical bars, white space or control
+        /// characters</param>
         /// <param name="tag">Optional tag</param>
         /// <param name="cancellationToken">Token to cancel the query</param>
         /// <exception cref="ArgumentNullException">The text is null</exception>
@@ -188,7 +189,7 @@ namespace ProxyCheck
         /// </summary>
         /// <param name="addresses">The IP addresses and email addresses to check, at most 1,000 different ones and none of
         /// them null. An IPv4 address has four decimal numbers without leading zeros, and an IPv6 address has no
-        /// brackets, commas or white space</param>
+        /// brackets, commas, semicolons, vertical bars, white space or control characters</param>
         /// <param name="tag">Optional tag</param>
         /// <param name="cancellationToken">Token to cancel the query</param>
         /// <exception cref="ArgumentNullException">The array is null</exception>
@@ -474,8 +475,9 @@ namespace ProxyCheck
             if (ip.AddressFamily == AddressFamily.InterNetwork)
                 return text == ip.ToString();
 
-            // .NET ignores the text after a scope, so a comma or white space there could hide a second address.
-            if (text.Contains('[') || text.Contains(',') || text.Any(char.IsWhiteSpace))
+            // .NET ignores the text after a scope, so a separator there could hide a second address.
+            if (text.Contains('[')
+                || text.Any(c => c is ',' or ';' or '|' || char.IsWhiteSpace(c) || char.IsControl(c)))
                 return false;
 
             // An IPv6 address can end with an IPv4 address, and a scope name such as eth0.100 can have a dot too.
