@@ -59,7 +59,7 @@ namespace ProxyCheck
         public bool? Hosting { get; }
 
         /// <summary>
-        /// Whether the address hides who uses it
+        /// Whether the address hides who uses it, for example as a proxy, a VPN or a part of the Tor network
         /// </summary>
         public bool? Anonymous { get; }
 

@@ -63,7 +63,7 @@ namespace ProxyCheck
         public IpDetections? Detections { get; }
 
         /// <summary>
-        /// Earlier detections of the address, or null when there are none
+        /// When the detection of the address expires or expired, or null when the API sent nothing about it
         /// </summary>
         public DetectionHistory? DetectionHistory { get; }
 

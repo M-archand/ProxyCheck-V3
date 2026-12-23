@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace ProxyCheck
 {
     /// <summary>
-    /// Earlier detections of an IP address
+    /// When the detection of an IP address expires or expired
     /// </summary>
     public sealed class DetectionHistory
     {

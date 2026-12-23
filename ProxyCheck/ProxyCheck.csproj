@@ -8,6 +8,7 @@
     <Description>Wraps around proxycheck.io. Originally written by hollow87, later forked by Top.gg.</Description>
     <Copyright>Copyright (C) 2026 M-archand</Copyright>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/M-archand/ProxyCheck-V3</PackageProjectUrl>
     <RepositoryUrl>https://github.com/M-archand/ProxyCheck-V3</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -15,11 +16,11 @@
     <SignAssembly>true</SignAssembly>
     <DelaySign>false</DelaySign>
     <AssemblyOriginatorKeyFile>proxycheck.snk</AssemblyOriginatorKeyFile>
-    <Version>2.0.0</Version>
+    <Version>3.0.0</Version>
     <PackageId>ProxyCheck</PackageId>
     <Product>ProxyCheck</Product>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <FileVersion>2.0.0.0</FileVersion>
+    <AssemblyVersion>3.0.0.0</AssemblyVersion>
+    <FileVersion>3.0.0.0</FileVersion>
     <AssemblyName>ProxyCheck</AssemblyName>
     <RootNamespace>ProxyCheck</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -30,6 +31,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
 
 </Project>
