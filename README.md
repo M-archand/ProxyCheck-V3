@@ -84,11 +84,11 @@ var first = await client.QueryAsync("8.8.8.8");
 var second = await client.QueryAsync("8.8.8.8"); // from the cache, without a request
 ```
 
-Without an argument, `SimpleInMemoryCache` keeps an entry for one hour. An entry can end earlier, at the date when the detection of the address expires. An address that was not checked is not stored, so the next query asks the API again.
+Without an argument, `SimpleInMemoryCache` keeps an entry for one hour. An entry can end earlier, at the date when the detection of the address expires. An address whose `Detections` is `null` is not stored, so the next query asks the API again.
 
 If the cache throws an exception, the query still returns its results, and `CacheException` of the result holds the exception.
 
-To use another cache, for example a distributed one, implement `IProxyCheckCacheProvider`. If it stores text, write each entry with `ToJson()` of `IpResult` or `EmailResult`, and read it with `FromJson` of the same type. Do not use `JsonSerializer` for this. `FromJson` reads its text without an error, but values can be lost. Depending on the options of `JsonSerializer`, an address then comes back as not checked or with only a part of its values, for example without `DetectionHistory.DelistDateTime`.
+To use another cache, for example a distributed one, implement `IProxyCheckCacheProvider`. If it stores text, write each entry with `ToJson()` of `IpResult` or `EmailResult`, and read it with `FromJson` of the same type. Do not use `JsonSerializer` for this. `FromJson` reads its text without an error, but values can be lost. Depending on the options of `JsonSerializer`, an address then comes back as not checked or with only a part of its values, for example without `DetectionHistory.DelistDateTime`. Your provider also handles the expiry itself, because the library does not check how old an entry from it is. The remarks of `IProxyCheckCacheProvider` say how to use `DelistDateTime` for this. Without it, the provider can return a detection that has expired.
 
 ### What a result contains
 
@@ -203,7 +203,7 @@ var blocked = anonymous == true;
 | `Get(ipAddress, options)` | `GetAsync(ipAddress, options, cancellationToken)`, and the same method for an email address |
 | `Set(ipAddress, options, result)` | `SetAsync(ipAddress, options, result, cancellationToken)`, and the same method for an email address |
 
-`ToJson()` and `FromJson` of `IpResult` and `EmailResult` are the only format for a provider that stores text. `FromJson` also reads text from `JsonSerializer` without an error, but values can be lost: an address then comes back as not checked or with only a part of its values.
+`ToJson()` and `FromJson` of `IpResult` and `EmailResult` are the only format for a provider that stores text. `FromJson` also reads text from `JsonSerializer` without an error, but values can be lost: an address then comes back as not checked or with only a part of its values. The provider also handles the expiry itself, as "Use a cache" describes.
 
 ### Changes that the compiler does not report
 
@@ -211,7 +211,7 @@ Old code still compiles after these changes, but it behaves differently:
 
 - **HTTPS:** every query goes to `https://proxycheck.io/v3/`. Version 2.0.0 used HTTP unless `UseTLS` was set, so a firewall must now allow port 443.
 - **Refused queries:** when the API refuses a query, `QueryAsync` throws a `ProxyCheckException`. Version 2.0.0 returned a result with the `Status` `Denied` or `Error`, so code that checks for these never finds them now. An answer without a known `status` throws too, while 2.0.0 reported an answer that had no `status` as `OK`. In all these cases, results from the cache are not returned either, and `InnerException` is `null`. In 2.0.0, a `ProxyCheckException` always had an `InnerException`.
-- **Addresses without an answer:** `Results` has an entry for every IP address of the query, even if the API sent nothing about it. `Error` is then set and `Detections` is `null`. `ContainsKey` and `TryGetValue` do not show that an address was checked, so read `Detections` instead. They did not show it in 2.0.0 either, because an address with an error of the API had an entry there that looked clean. Version 2.0.0 also stored this entry in the cache. Version 3.0.0 does not store an address that was not checked, so every query for it sends a request.
+- **Addresses without an answer:** `Results` has an entry for every IP address of the query, even if the API sent nothing about it. `Error` is then set and `Detections` is `null`. `ContainsKey` and `TryGetValue` do not show that an address was checked, so read `Detections` instead. They did not show it in 2.0.0 either, because an address with an error of the API had an entry there that looked clean. Version 2.0.0 also stored this entry in the cache. Version 3.0.0 does not store an address whose `Detections` is `null`, so every query for it sends a request.
 - **Risk score:** `Detections.Risk` uses a new scale. The base score of a VPN was 66 to 73 and is now 50, so an old threshold can let VPNs pass.
 - **Day limit:** if `DayLimit` is not set, the library sends no limit, and the API uses its own default, which can be shorter than 7 days. Version 2.0.0 sent 7 days, and `DayLimit = 7` sends this value again. A value outside 0.01 to 60 now throws an `ArgumentOutOfRangeException`.
 - **Text with `@`:** an email address is now a valid query. Its result is in `EmailResults`, and `Results` is empty. Version 2.0.0 threw an `ArgumentException`. If your code relies on this exception to reject such input, check for `@` yourself.
